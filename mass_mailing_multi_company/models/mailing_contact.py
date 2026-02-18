@@ -8,4 +8,4 @@ from odoo import fields, models
 class MassMailingContact(models.Model):
     _inherit = "mailing.contact"
 
-    company_id = fields.Many2one("res.company", "Company")
+    company_id = fields.Many2one("res.company")
