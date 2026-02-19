@@ -8,7 +8,4 @@ class ProductTag(models.Model):
     _inherit = "product.tag"
     _check_company_auto = True
 
-    company_id = fields.Many2one(
-        comodel_name="res.company",
-        default=lambda self: self.env.company,
-    )
+    company_id = fields.Many2one(comodel_name="res.company")
