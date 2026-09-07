@@ -1,1 +1,2 @@
+- Guillaume Masson \<guillaume.masson@akretion.com\>
 - Kévin Roche \<kevin.roche@akretion.com\>
