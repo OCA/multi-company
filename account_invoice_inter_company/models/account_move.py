@@ -347,6 +347,7 @@ class AccountMoveLine(models.Model):
         readonly=True,
         copy=False,
         prefetch=False,
+        index="btree_not_null",
     )
 
     def _check_intercompany_product(self, dest_user, dest_company):
