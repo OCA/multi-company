@@ -23,7 +23,6 @@
             "res_users_single_active_company/static/src/js/company_service.esm.js",
             "res_users_single_active_company/static/src/js/switch_company_menu.esm.js",
             "res_users_single_active_company/static/src/js/single_active_company_dialog.esm.js",
-            "res_users_single_active_company/static/src/xml/switch_company_menu.xml",
             "res_users_single_active_company/static/src/xml/single_active_company_dialog.xml",
             "res_users_single_active_company/static/src/scss/single_active_company_dialog.scss",
         ],

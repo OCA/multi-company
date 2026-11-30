@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <t
-        t-name="res_users_single_active_company.SingleActiveCompanyDialog"
-        t-inherit="web.Dialog"
-        t-inherit-mode="primary"
-        owl="1"
-    >
-        <xpath expr="//t[@t-call='web.Dialog.header']" position="replace">
-            <h4 class="modal-title text-break">
-                <i class="fa fa-building-o me-2" role="img" aria-hidden="true" />
-                <t t-esc="dialogTitle" />
-            </h4>
-        </xpath>
-        <xpath expr="//main" position="inside">
-            <p class="text-muted mb-3" t-esc="dialogBody" />
+    <t t-name="res_users_single_active_company.SingleActiveCompanyDialog" owl="1">
+        <Dialog size="'md'" contentClass="'o_single_active_company_dialog'">
+            <t t-set-slot="header" owl="1">
+                <h4 class="modal-title text-break">
+                    <i class="fa fa-building-o me-2" role="img" aria-hidden="true" />
+                    Select one active company
+                </h4>
+            </t>
+            <p class="text-muted mb-3">
+                You have more than one active company. Select the company to keep active.
+            </p>
             <div class="o_single_active_company_list" role="radiogroup">
                 <button
                     type="button"
@@ -43,23 +40,17 @@
                     />
                 </button>
             </div>
-        </xpath>
-        <xpath
-            expr="//footer//button[hasclass('o-default-button')]"
-            position="attributes"
-        >
-            <attribute name="t-if">false</attribute>
-        </xpath>
-        <xpath expr="//footer" position="inside">
-            <button
-                type="button"
-                class="btn btn-primary ms-auto o_single_active_company_confirm"
-                t-att-disabled="!state.selectedCompanyId || state.confirming"
-                t-on-click="confirm"
-            >
-                <t t-esc="confirmLabel" />
-            </button>
-        </xpath>
+            <t t-set-slot="footer" owl="1">
+                <button
+                    type="button"
+                    class="btn btn-primary ms-auto o_single_active_company_confirm"
+                    t-att-disabled="!state.selectedCompanyId || state.confirming"
+                    t-on-click="confirm"
+                >
+                    Confirm
+                </button>
+            </t>
+        </Dialog>
     </t>
 
 </templates>

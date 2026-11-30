@@ -8,8 +8,9 @@ patch(
     SwitchCompanyMenu.prototype,
     "res_users_single_active_company.SwitchCompanyMenu",
     {
-        get isSingleActiveCompany() {
-            return Boolean(session.allow_single_company);
+        setup() {
+            this._super(...arguments);
+            this.isSingleActiveCompany = Boolean(session.allow_single_company);
         },
 
         get selectedCompanies() {
@@ -27,24 +28,5 @@ patch(
             }
             return this._super(...arguments);
         },
-
-        logIntoCompany(companyId) {
-            if (this.isSingleActiveCompany) {
-                this.companyService.setCompanies("loginto", companyId);
-                return;
-            }
-            return this._super(...arguments);
-        },
     }
 );
-
-// Class getters are not enumerable. OWL capture() copies enumerable keys
-// with result[key] = ctx[key], and a getter without a setter throws.
-const singleCompanyDesc = Object.getOwnPropertyDescriptor(
-    SwitchCompanyMenu.prototype,
-    "isSingleActiveCompany"
-);
-Object.defineProperty(SwitchCompanyMenu.prototype, "isSingleActiveCompany", {
-    ...singleCompanyDesc,
-    enumerable: false,
-});

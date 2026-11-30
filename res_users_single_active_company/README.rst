@@ -42,7 +42,6 @@ The user must select one company in that dialog and confirm.
 The dialog stays open until the user confirms one company.
 After confirm, that company is the only active company.
 
-
 **Table of contents**
 
 .. contents::

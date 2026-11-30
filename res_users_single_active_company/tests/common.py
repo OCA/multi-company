@@ -36,6 +36,19 @@ class SingleActiveCompanyCommon:
 
     @classmethod
     def _create_user(cls, login, companies, single_active_company, groups=None):
+        """Create a user with the given companies and groups.
+
+        Args:
+            login (str): Login, name, password, and mailbox local part.
+            companies (list): Companies the user may access. The first one
+                is the default company.
+            single_active_company (bool): Grant Single Active Company.
+            groups (res.groups | None): Groups to assign. Defaults to
+                Internal User and Multi Companies.
+
+        Returns:
+            res.users: The created user.
+        """
         if groups is None:
             groups = cls.group_user | cls.group_multi_company
         if single_active_company:
