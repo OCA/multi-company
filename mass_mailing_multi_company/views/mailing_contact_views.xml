@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="mailing_contact_view_tree_inherit" model="ir.ui.view">
         <field name="name">mailing.contact.view.tree</field>

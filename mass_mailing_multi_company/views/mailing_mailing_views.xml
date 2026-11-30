@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record model="ir.ui.view" id="view_mail_mass_mailing_tree_inherit">
+    <record id="view_mail_mass_mailing_tree_inherit" model="ir.ui.view">
         <field name="name">mailing.mailing.tree</field>
         <field name="model">mailing.mailing</field>
         <field name="inherit_id" ref="mass_mailing.view_mail_mass_mailing_tree" />
@@ -15,7 +15,7 @@
         </field>
     </record>
 
-    <record model="ir.ui.view" id="view_mail_mass_mailing_form_inherit">
+    <record id="view_mail_mass_mailing_form_inherit" model="ir.ui.view">
         <field name="name">mailing.mailing.form</field>
         <field name="model">mailing.mailing</field>
         <field name="inherit_id" ref="mass_mailing.view_mail_mass_mailing_form" />
