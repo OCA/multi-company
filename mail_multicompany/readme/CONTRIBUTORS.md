@@ -2,3 +2,4 @@
 - Cédric Pigeon \<<cedric.pigeon@acsone.eu>\>
 - Valentin Vinagre \<<valentin.vinagre@sygel.es>\>
 - `Heliconia Solutions Pvt. Ltd. <https://www.heliconia.io>`_
+- Jasmin Solanki \<<jasmin.solanki@forgeflow.com>\>
