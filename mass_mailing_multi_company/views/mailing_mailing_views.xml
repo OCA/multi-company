@@ -24,18 +24,14 @@
                 <div
                     class="alert alert-warning oe_edit_only"
                     role="alert"
-                    invisible="not company_id or mailing_model_name != 'mailing.list'"
+                    invisible="not company_id"
                 >
                     Since the newsletter company field is specified, an additional filter will be applied to the domain, ensuring records are filtered by the company ID.
                 </div>
             </xpath>
             <xpath expr="//page[@name='settings']/group" position="inside">
-                <group string="MISC">
-                    <field
-                        name="company_id"
-                        options="{'no_create': True}"
-                        groups="base.group_multi_company"
-                    />
+                <group string="MISC" groups="base.group_multi_company">
+                    <field name="company_id" options="{'no_create': True}" />
                 </group>
             </xpath>
             <xpath expr="//sheet" position="inside">
