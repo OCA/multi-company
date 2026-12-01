@@ -26,6 +26,7 @@ addon | version | maintainers | summary
 [base_multi_company](base_multi_company/) | 20.0.1.0.0 | <a href='https://github.com/pedrobaeza'><img src='https://github.com/pedrobaeza.png' width='32' height='32' style='border-radius:50%;' alt='pedrobaeza'/></a> | Provides a base for adding multi-company support to models.
 [crm_tag_multi_company](crm_tag_multi_company/) | 20.0.1.0.0 |  | This module add multi-company management to crm tag
 [partner_category_multi_company](partner_category_multi_company/) | 20.0.1.0.0 |  | This module add multi-company management to partner categories
+[partner_category_multi_company_analytic](partner_category_multi_company_analytic/) | 20.0.1.0.0 |  | Multi-company check in Partner categories
 [product_multi_company](product_multi_company/) | 20.0.1.0.0 |  | Select individually the product template visibility on each company
 
 [//]: # (end addons)
