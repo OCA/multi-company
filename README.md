@@ -31,6 +31,7 @@ addon | version | maintainers | summary
 [partner_category_multi_company](partner_category_multi_company/) | 20.0.1.0.0 |  | This module add multi-company management to partner categories
 [partner_category_multi_company_analytic](partner_category_multi_company_analytic/) | 20.0.1.0.0 |  | Multi-company check in Partner categories
 [product_multi_company](product_multi_company/) | 20.0.1.0.0 |  | Select individually the product template visibility on each company
+[product_tag_multi_company](product_tag_multi_company/) | 20.0.1.0.0 |  | This module add multi-company management to product tag
 
 [//]: # (end addons)
 
