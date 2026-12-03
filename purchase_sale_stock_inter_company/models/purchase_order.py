@@ -1,6 +1,7 @@
 # Copyright 2013-Today Odoo SA
 # Copyright 2016-2019 Chafique DELLI @ Akretion
 # Copyright 2018-2019 Tecnativa - Carlos Dauden
+# Copyright 2026 ACSONE SA/NV
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import models
@@ -52,3 +53,23 @@ class PurchaseOrder(models.Model):
         self.invalidate_recordset(["intercompany_sale_order_id"])
         self.picking_ids._compute_state()
         return res
+
+    def _is_intercompany_cancellable(self):
+        """Tell whether this purchase follows the cancellation of all its sales."""
+        self.ensure_one()
+        return (
+            self.company_id.cancel_intercompany_purchase
+            and self.state not in ("cancel", "done")
+            and self.intercompany_sale_order_id
+            and all(order.state == "cancel" for order in self._get_sale_orders())
+            and not self._is_intercompany_shipped()
+        )
+
+    def _is_intercompany_shipped(self):
+        """Tell whether the selling company delivered or this company received."""
+        self.ensure_one()
+        delivery_moves = self.intercompany_sale_order_id.order_line.move_ids.filtered(
+            lambda move: move.picking_code == "outgoing"
+        )
+        moves = delivery_moves | self.order_line.move_ids
+        return "done" in moves.mapped("state")

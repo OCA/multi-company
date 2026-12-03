@@ -38,3 +38,7 @@ class InterCompanyRulesConfig(models.TransientModel):
         help="User to notify incase of sync picking failure.",
         readonly=False,
     )
+    cancel_intercompany_purchase = fields.Boolean(
+        related="company_id.cancel_intercompany_purchase",
+        readonly=False,
+    )
