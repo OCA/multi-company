@@ -35,3 +35,9 @@ class ResCompany(models.Model):
         string="Block manual validation of picking in the destination company",
     )
     notify_user_id = fields.Many2one("res.users", "User to Notify")
+    cancel_intercompany_purchase = fields.Boolean(
+        string="Cancel the inter-company purchase of a cancelled sale",
+        help="Cancel the inter-company purchase orders of a cancelled sale order, "
+        "and with them the sale orders of the other company, as long as nothing "
+        "was delivered nor received.",
+    )

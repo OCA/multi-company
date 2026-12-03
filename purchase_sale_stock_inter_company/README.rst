@@ -1,7 +1,3 @@
-.. image:: https://odoo-community.org/readme-banner-image
-   :target: https://odoo-community.org/get-involved?utm_source=readme
-   :alt: Odoo Community Association
-
 ==============================================================
 Inter Company Module for Purchase to Sale Order with warehouse
 ==============================================================
@@ -17,7 +13,7 @@ Inter Company Module for Purchase to Sale Order with warehouse
 .. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png
     :target: https://odoo-community.org/page/development-status
     :alt: Beta
-.. |badge2| image:: https://img.shields.io/badge/license-AGPL--3-blue.png
+.. |badge2| image:: https://img.shields.io/badge/licence-AGPL--3-blue.png
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fmulti--company-lightgray.png?logo=github
@@ -73,6 +69,12 @@ the other company.
 2. If you check the option "Block manual validation of picking in the
    destination company" is not possible to validate manually the picking
    in the destination company.
+3. If you check the option "Cancel the inter-company purchase of a
+   cancelled sale", cancelling a sale order cancels its inter-company
+   purchase orders, and with them the sale orders of the other company,
+   as long as nothing was delivered nor received. A purchase order
+   serving other sale orders is cancelled only once they are all
+   cancelled.
 
 Known issues / Roadmap
 ======================
@@ -128,10 +130,15 @@ Contributors
   - Francesco Foresti <francesco.foresti@ooops404.com>
 
 - Eduard Brahas <eduardbrhas@outlook.it>
-- \`Komit <https://komit-consulting.com>\`:
+- \`Komit
+  <`https://komit-consulting.com\\>\\\` <https://komit-consulting.com\>\`>`__:
 
   - Cuong Nguyen Mtm <cuong.nmtm@komit-consulting.com>
   - Nam TNT <nam-tnt@komit-consulting.com>
+
+- `ACSONE <https://acsone.eu>`__:
+
+  - Stéphane Mangin <stephane.mangin@acsone.eu>
 
 Maintainers
 -----------
