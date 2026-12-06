@@ -9,7 +9,6 @@ import {useService} from "@web/core/utils/hooks";
 export class SingleActiveCompanyDialog extends Component {
     setup() {
         this.env.dialogData.close = () => undefined;
-        this.orm = useService("orm");
         this.companyService = useService("company");
         this.companies = this.companyService.allowedCompanyIds
             .map((companyId) => this.companyService.availableCompanies[companyId])
@@ -24,20 +23,12 @@ export class SingleActiveCompanyDialog extends Component {
         this.state.selectedCompanyId = companyId;
     }
 
-    async confirm() {
+    confirm() {
         if (!this.state.selectedCompanyId || this.state.confirming) {
             return;
         }
         this.state.confirming = true;
-        try {
-            await this.orm.call("res.users", "apply_single_active_company", [
-                this.state.selectedCompanyId,
-            ]);
-            this.companyService.setCompanies("loginto", this.state.selectedCompanyId);
-        } catch (error) {
-            this.state.confirming = false;
-            throw error;
-        }
+        this.companyService.setCompanies("loginto", this.state.selectedCompanyId);
     }
 }
 

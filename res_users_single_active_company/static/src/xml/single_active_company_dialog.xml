@@ -15,16 +15,13 @@
             <div class="o_single_active_company_list" role="radiogroup">
                 <button
                     type="button"
-                    class="o_single_active_company_item d-flex align-items-center w-100 text-start border-0 rounded-0"
+                    class="o_single_active_company_item d-flex align-items-center w-100 text-start rounded-0"
                     role="radio"
                     t-foreach="companies"
                     t-as="company"
                     t-key="company.id"
                     t-att-data-company-id="company.id"
                     t-att-aria-checked="state.selectedCompanyId === company.id ? 'true' : 'false'"
-                    t-att-class="{
-                        'alert-primary': state.selectedCompanyId === company.id,
-                    }"
                     t-on-click="() => this.selectCompany(company.id)"
                 >
                     <span class="btn btn-light border-0 p-2">

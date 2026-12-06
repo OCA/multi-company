@@ -59,7 +59,7 @@ odoo.define("res_users_single_active_company.tour", function (require) {
             {
                 content: "The systray shows company A",
                 trigger:
-                    ".o_switch_company_menu .oe_topbar_name:contains(Single Active A)",
+                    ".o_web_client:not(:has(.o_single_active_company_dialog)) .o_switch_company_menu .oe_topbar_name:contains(Single Active A)",
                 run() {
                     // This step checks that the element is visible.
                 },
@@ -72,13 +72,13 @@ odoo.define("res_users_single_active_company.tour", function (require) {
             {
                 content: "Select company B",
                 trigger:
-                    ".o_switch_company_menu .company_label:contains(Single Active B)",
+                    ".o_switch_company_menu .log_into .company_label:contains(Single Active B)",
                 run: "click",
             },
             {
                 content: "The systray shows company B",
                 trigger:
-                    ".o_switch_company_menu .oe_topbar_name:contains(Single Active B)",
+                    ".o_web_client:not(:has(.o_single_active_company_dialog)) .o_switch_company_menu .oe_topbar_name:contains(Single Active B)",
                 run() {
                     // This step checks that the element is visible.
                 },

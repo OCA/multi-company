@@ -10,6 +10,7 @@
     }
 
     .o_single_active_company_item {
+        border: 0;
         background-color: transparent;
 
         & + .o_single_active_company_item {

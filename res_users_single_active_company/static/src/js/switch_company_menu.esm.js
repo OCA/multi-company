@@ -15,8 +15,7 @@ patch(
 
         get selectedCompanies() {
             if (this.isSingleActiveCompany) {
-                const currentCompany = this.companyService.currentCompany;
-                return currentCompany ? [currentCompany.id] : [];
+                return [this.companyService.currentCompany.id];
             }
             return this._super(...arguments);
         },
