@@ -1,0 +1,25 @@
+.o_single_active_company_dialog {
+    .modal-title .fa {
+        color: $o-brand-primary;
+    }
+
+    .o_single_active_company_list {
+        border: $border-width solid $border-color;
+        border-radius: $border-radius;
+        overflow: hidden;
+    }
+
+    .o_single_active_company_item {
+        border: 0;
+        background-color: transparent;
+
+        & + .o_single_active_company_item {
+            border-top: $border-width solid $border-color;
+        }
+
+        &:hover,
+        &:focus-visible {
+            background-color: rgba($o-brand-primary, 0.08);
+        }
+    }
+}
