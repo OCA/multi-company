@@ -54,6 +54,7 @@ setuptools.setup(
         'odoo-addon-res_company_code>=16.0dev,<16.1dev',
         'odoo-addon-res_company_search_view>=16.0dev,<16.1dev',
         'odoo-addon-res_partner_category_multi_company>=16.0dev,<16.1dev',
+        'odoo-addon-res_users_single_active_company>=16.0dev,<16.1dev',
         'odoo-addon-sale_partner_company>=16.0dev,<16.1dev',
         'odoo-addon-sale_product_company>=16.0dev,<16.1dev',
         'odoo-addon-sale_product_company_multi_add>=16.0dev,<16.1dev',
