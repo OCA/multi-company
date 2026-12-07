@@ -1,6 +1,7 @@
 # Copyright 2025-26 ForgeFlow S.L. (http://www.forgeflow.com)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
+from odoo import Command
 from odoo.exceptions import UserError
 
 from odoo.addons.product_multi_company.tests.test_product_multi_company import (
@@ -157,4 +158,63 @@ class TestProductMultiCompanyStock(TestProductMultiCompany):
         # Adding a third company should neither raise nor alter the lot companies.
         product.write({"company_ids": [(4, company_3.id)]})
         self.assertEqual(lot_1.company_id, self.company_1)
+        self.assertEqual(lot_2.company_id, self.company_2)
+
+    def test_new_lot_takes_receipt_company(self):
+        """A lot created by a receipt belongs to the receipt company, even when
+        the current company is another company of the product."""
+        product = self.env["product.product"].create(
+            {
+                "name": "Test Tracked Product",
+                "is_storable": True,
+                "tracking": "lot",
+                "company_ids": [(6, 0, [self.company_1.id, self.company_2.id])],
+            }
+        )
+        lot_1 = (
+            self.env["stock.lot"]
+            .with_company(self.company_1)
+            .create(
+                {
+                    "name": "LOT001",
+                    "product_id": product.id,
+                    "company_id": self.company_1.id,
+                }
+            )
+        )
+        warehouse_2 = self.env["stock.warehouse"].search(
+            [
+                ("company_id", "=", self.company_2.id),
+            ],
+            limit=1,
+        )
+        receipt = (
+            self.env["stock.picking"]
+            .with_company(self.company_2)
+            .create(
+                {
+                    "picking_type_id": warehouse_2.in_type_id.id,
+                    "location_id": self.env.ref("stock.stock_location_suppliers").id,
+                    "location_dest_id": warehouse_2.lot_stock_id.id,
+                    "move_ids": [
+                        Command.create(
+                            {
+                                "name": product.name,
+                                "product_id": product.id,
+                                "product_uom_qty": 5,
+                                "product_uom": product.uom_id.id,
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        receipt.action_confirm()
+        receipt.action_assign()
+        receipt.move_line_ids.lot_name = "LOT001"
+        receipt.move_ids.picked = True
+        receipt.with_company(self.company_1).button_validate()
+        lot_2 = receipt.move_line_ids.lot_id
+        self.assertEqual(lot_2.name, "LOT001")
+        self.assertNotEqual(lot_2, lot_1)
         self.assertEqual(lot_2.company_id, self.company_2)
