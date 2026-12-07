@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="res_users_single_active_company.SingleActiveCompanyDialog" owl="1">
+        <Dialog size="'md'" contentClass="'o_single_active_company_dialog'">
+            <t t-set-slot="header" owl="1">
+                <h4 class="modal-title text-break">
+                    <i class="fa fa-building-o me-2" role="img" aria-hidden="true" />
+                    Select one active company
+                </h4>
+            </t>
+            <p class="text-muted mb-3">
+                You have more than one active company. Select the company to keep active.
+            </p>
+            <div class="o_single_active_company_list" role="radiogroup">
+                <button
+                    type="button"
+                    class="o_single_active_company_item d-flex align-items-center w-100 text-start rounded-0"
+                    role="radio"
+                    t-foreach="companies"
+                    t-as="company"
+                    t-key="company.id"
+                    t-att-data-company-id="company.id"
+                    t-att-aria-checked="state.selectedCompanyId === company.id ? 'true' : 'false'"
+                    t-on-click="() => this.selectCompany(company.id)"
+                >
+                    <span class="btn btn-light border-0 p-2">
+                        <i
+                            class="fa fa-fw py-1"
+                            t-att-class="state.selectedCompanyId === company.id ? 'fa-check-square text-primary' : 'fa-square-o'"
+                        />
+                    </span>
+                    <span
+                        class="company_label pe-3"
+                        t-att-class="state.selectedCompanyId === company.id ? 'text-900 fw-bold' : ''"
+                        t-esc="company.name"
+                    />
+                </button>
+            </div>
+            <t t-set-slot="footer" owl="1">
+                <button
+                    type="button"
+                    class="btn btn-primary ms-auto o_single_active_company_confirm"
+                    t-att-disabled="!state.selectedCompanyId || state.confirming"
+                    t-on-click="confirm"
+                >
+                    Confirm
+                </button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>
