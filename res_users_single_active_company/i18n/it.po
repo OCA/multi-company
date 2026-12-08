@@ -6,48 +6,52 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"Last-Translator: Automatically generated\n"
+"Last-Translator: mymage <stefano.consolaro@mymage.it>\n"
 "Language-Team: none\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "Language: it\n"
+"PO-Revision-Date: 2026-12-08 11:46+0000\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. module: res_users_single_active_company
 #. odoo-javascript
 #: code:addons/res_users_single_active_company/static/src/xml/single_active_company_dialog.xml:0
 #, python-format
 msgid "Confirm"
-msgstr ""
+msgstr "Confema"
 
 #. module: res_users_single_active_company
 #: model:ir.model,name:res_users_single_active_company.model_ir_http
 msgid "HTTP Routing"
-msgstr ""
+msgstr "Instradamento HTTP"
 
 #. module: res_users_single_active_company
 #: model:res.groups,comment:res_users_single_active_company.group_single_active_company
 msgid ""
 "Keep one active company for this user. Allowed companies stay unchanged."
 msgstr ""
+"Mantieni un'azienda attiva per questo utente. Le aziende consentite "
+"rimangono invariate."
 
 #. module: res_users_single_active_company
 #. odoo-javascript
 #: code:addons/res_users_single_active_company/static/src/xml/single_active_company_dialog.xml:0
 #, python-format
 msgid "Select one active company"
-msgstr ""
+msgstr "Selezionare una azienda attiva"
 
 #. module: res_users_single_active_company
 #: model:res.groups,name:res_users_single_active_company.group_single_active_company
 msgid "Single Active Company"
-msgstr ""
+msgstr "Azienda attiva singola"
 
 #. module: res_users_single_active_company
 #: model:ir.model,name:res_users_single_active_company.model_res_users
 msgid "User"
-msgstr ""
+msgstr "Utente"
 
 #. module: res_users_single_active_company
 #. odoo-javascript
@@ -55,4 +59,4 @@ msgstr ""
 #, python-format
 msgid ""
 "You have more than one active company. Select the company to keep active."
-msgstr ""
+msgstr "Hai più di un'azienda attiva. Seleziona l'azienda da mantenere attiva."
