@@ -27,6 +27,7 @@ addon | version | maintainers | summary
 [calendar_event_type_multi_company](calendar_event_type_multi_company/) | 19.0.1.0.1 |  | This module add multi-company management to calendar event type
 [mail_multicompany](mail_multicompany/) | 19.0.1.0.1 | <a href='https://github.com/luisg123v'><img src='https://github.com/luisg123v.png' width='32' height='32' style='border-radius:50%;' alt='luisg123v'/></a> | Email Gateway Multi company
 [mail_template_multi_company](mail_template_multi_company/) | 19.0.1.0.0 | <a href='https://github.com/Olivier-LAURENT'><img src='https://github.com/Olivier-LAURENT.png' width='32' height='32' style='border-radius:50%;' alt='Olivier-LAURENT'/></a> | Mail Template Multi Company
+[mass_mailing_multi_company](mass_mailing_multi_company/) | 19.0.1.0.0 |  | Adds the company_id field to the models mailing.mailing, mailing.list and mailing.contact
 [partner_category_multi_company](partner_category_multi_company/) | 19.0.1.0.0 |  | This module add multi-company management to partner categories
 [partner_multi_company](partner_multi_company/) | 19.0.1.0.0 |  | Select individually the partner visibility on each company
 [product_category_company](product_category_company/) | 19.0.1.0.1 |  | Product categories as company dependent
