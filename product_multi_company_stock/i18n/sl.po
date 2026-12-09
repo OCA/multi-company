@@ -46,3 +46,8 @@ msgstr "Lot/serijska št."
 #: model:ir.model,name:product_multi_company_stock.model_product_template
 msgid "Product"
 msgstr "Proizvod"
+
+#. module: product_multi_company_stock
+#: model:ir.model,name:product_multi_company_stock.model_stock_move_line
+msgid "Product Moves (Stock Move Line)"
+msgstr ""
