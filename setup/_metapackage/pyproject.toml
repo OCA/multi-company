@@ -1,6 +1,6 @@
 [project]
 name = "odoo-addons-oca-multi-company"
-version = "20.0.20261209.1"
+version = "20.0.20261210.0"
 dependencies = [
     "odoo-addon-account_invoice_inter_company==20.0.*",
     "odoo-addon-account_multicompany_easy_creation==20.0.*",
@@ -12,6 +12,7 @@ dependencies = [
     "odoo-addon-mail_multicompany==20.0.*",
     "odoo-addon-partner_category_multi_company==20.0.*",
     "odoo-addon-partner_category_multi_company_analytic==20.0.*",
+    "odoo-addon-partner_multi_company==20.0.*",
     "odoo-addon-product_multi_company==20.0.*",
     "odoo-addon-product_tag_multi_company==20.0.*",
 ]
