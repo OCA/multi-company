@@ -28,7 +28,7 @@
                 />
             </field>
             <field name="list_id" position="after">
-                <field name="company_id" invisible="1" />
+                <field name="company_id" column_invisible="1" />
             </field>
             <field name="list_id" position="attributes">
                 <attribute name="domain">
