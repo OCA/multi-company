@@ -15,12 +15,4 @@
             name="domain_force"
         >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
-
-    <record id="restaurant_printer_company_rule" model="ir.rule">
-        <field name="name">Restaurant Printer - Multi-Company</field>
-        <field name="model_id" ref="pos_restaurant.model_restaurant_printer" />
-        <field
-            name="domain_force"
-        >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
-    </record>
 </odoo>

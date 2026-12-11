@@ -18,7 +18,6 @@ msgstr ""
 
 #. module: pos_restaurant_multi_company
 #: model:ir.model.fields,field_description:pos_restaurant_multi_company.field_restaurant_floor__company_id
-#: model:ir.model.fields,field_description:pos_restaurant_multi_company.field_restaurant_printer__company_id
 #: model:ir.model.fields,field_description:pos_restaurant_multi_company.field_restaurant_table__company_id
 msgid "Company"
 msgstr "Azienda"
@@ -27,11 +26,6 @@ msgstr "Azienda"
 #: model:ir.model,name:pos_restaurant_multi_company.model_restaurant_floor
 msgid "Restaurant Floor"
 msgstr "Piano ristorante"
-
-#. module: pos_restaurant_multi_company
-#: model:ir.model,name:pos_restaurant_multi_company.model_restaurant_printer
-msgid "Restaurant Printer"
-msgstr "Stampante ristorante"
 
 #. module: pos_restaurant_multi_company
 #: model:ir.model,name:pos_restaurant_multi_company.model_restaurant_table

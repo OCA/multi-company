@@ -7,11 +7,11 @@ from odoo import fields, models
 
 class RestaurantFloor(models.Model):
     _inherit = "restaurant.floor"
+    _check_company_auto = True
 
     company_id = fields.Many2one(
         comodel_name="res.company",
-        string="Company",
-        related="pos_config_id.company_id",
+        default=lambda self: self.env.company,
         index=True,
-        store=True,
     )
+    pos_config_ids = fields.Many2many(check_company=True)

@@ -378,12 +378,15 @@ ul.auto-toc {
 <p>This module adds support for multi company on Point of Sale restaurant
 module.</p>
 <ul class="simple">
-<li>It adds <tt class="docutils literal">company_id</tt> on <tt class="docutils literal">restaurant.floor</tt> model (and a related
-field on <tt class="docutils literal">restaurant.table</tt>) model. If defined, the floor will be
-accessible only in the given company.</li>
-<li>It adds <tt class="docutils literal">company_id</tt> on <tt class="docutils literal">restaurant.printer</tt> model. If defined,
-the printer will be accessible only in the given company.</li>
+<li>It adds <tt class="docutils literal">company_id</tt> on <tt class="docutils literal">restaurant.floor</tt> model (by default, the
+current company) and a related field on <tt class="docutils literal">restaurant.table</tt> model. If
+defined, the floor will be accessible only in the given company.</li>
+<li>The Points of Sale of a floor must belong to the floor’s company
+(standard Odoo company check).</li>
+<li>A multi-company access rule is applied on floors and tables: the user
+only sees those without company or of one of their allowed companies.</li>
 </ul>
+<p>Printers (<tt class="docutils literal">pos.printer</tt>) already have a <tt class="docutils literal">company_id</tt> in Odoo core.</p>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">

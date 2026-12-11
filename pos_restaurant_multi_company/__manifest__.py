@@ -6,7 +6,7 @@
     "name": "PoS Restaurant - Multi Company",
     "summary": """
         This module adds support for multi company on PoS Restaurant.""",
-    "version": "16.0.1.0.0",
+    "version": "19.0.1.0.0",
     "license": "AGPL-3",
     "author": "GRAP, Odoo Community Association (OCA)",
     "maintainers": ["legalsylvain"],
@@ -16,7 +16,5 @@
     "data": [
         "security/ir_rule.xml",
         "views/restaurant_floor.xml",
-        "views/restaurant_printer.xml",
     ],
-    "post_init_hook": "post_init_hook",
 }

@@ -9,7 +9,7 @@
         <field name="model">restaurant.floor</field>
         <field name="inherit_id" ref="pos_restaurant.view_restaurant_floor_tree" />
         <field name="arch" type="xml">
-            <field name="pos_config_id" position="after">
+            <field name="pos_config_ids" position="after">
                 <field name="company_id" groups="base.group_multi_company" />
             </field>
         </field>
@@ -19,7 +19,7 @@
         <field name="model">restaurant.floor</field>
         <field name="inherit_id" ref="pos_restaurant.view_restaurant_floor_form" />
         <field name="arch" type="xml">
-            <field name="pos_config_id" position="after">
+            <field name="pos_config_ids" position="after">
                 <field name="company_id" groups="base.group_multi_company" />
             </field>
         </field>
