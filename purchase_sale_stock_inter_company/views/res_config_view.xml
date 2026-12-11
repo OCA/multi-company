@@ -40,6 +40,9 @@
                 />
                 <field name="block_po_manual_picking_validation" />
                 <br />
+                <label class="o_light_label mr8" for="cancel_intercompany_purchase" />
+                <field name="cancel_intercompany_purchase" />
+                <br />
                 <label for="warehouse_id" class="o_light_label mr8" />
                 <field
                     name="warehouse_id"

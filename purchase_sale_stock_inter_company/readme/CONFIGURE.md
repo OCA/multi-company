@@ -11,3 +11,9 @@ the other company.
 2.  If you check the option "Block manual validation of picking in the
     destination company" is not possible to validate manually the
     picking in the destination company.
+3.  If you check the option "Cancel the inter-company purchase of a
+    cancelled sale", cancelling a sale order cancels its inter-company
+    purchase orders, and with them the sale orders of the other company,
+    as long as nothing was delivered nor received. A purchase order
+    serving other sale orders is cancelled only once they are all
+    cancelled.
