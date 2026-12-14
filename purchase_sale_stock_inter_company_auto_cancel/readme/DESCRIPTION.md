@@ -1,0 +1,1 @@
+Cancelling a sales order can cancel its purchase orders automatically, and with them the inter-company sales orders of the other companies. This module unlocks such an inter-company sales order before cancelling it, and keeps it with its purchase order once the other company has delivered it.
