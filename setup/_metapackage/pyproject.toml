@@ -1,6 +1,6 @@
 [project]
 name = "odoo-addons-oca-multi-company"
-version = "19.0.20261209.0"
+version = "19.0.20261215.0"
 dependencies = [
     "odoo-addon-account_invoice_inter_company==19.0.*",
     "odoo-addon-base_multi_company==19.0.*",
@@ -17,6 +17,7 @@ dependencies = [
     "odoo-addon-purchase_sale_inter_company==19.0.*",
     "odoo-addon-res_company_active==19.0.*",
     "odoo-addon-res_company_search_view==19.0.*",
+    "odoo-addon-web_switch_company_favorite==19.0.*",
 ]
 classifiers=[
     "Programming Language :: Python",
