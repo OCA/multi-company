@@ -225,3 +225,54 @@ class TestPurchaseSaleStockInterCompanyTransitReceipt(
         self.assertEqual(physical_receipt.move_ids.move_dest_ids, delivery.move_ids)
         self.assertEqual(delivery.state, "waiting")
         self.assertEqual(purchase.order_line.qty_received, 0)
+
+    def test_seller_delivery_validates_dropship_receipt(self):
+        customer = self.env["res.partner"].create({"name": "End Customer"})
+        dropship_type = self.env["stock.picking.type"].create(
+            {
+                "name": "Dropship",
+                "code": "incoming",
+                "sequence_code": "DS",
+                "warehouse_id": False,
+                "company_id": self.company_a.id,
+                "default_location_src_id": self.env.ref(
+                    "stock.stock_location_suppliers"
+                ).id,
+                "default_location_dest_id": self.env.ref(
+                    "stock.stock_location_customers"
+                ).id,
+            }
+        )
+        other_supplier = self.env["res.partner"].create({"name": "Supplier"})
+        purchase = self.env["purchase.order"].create(
+            {
+                "company_id": self.company_a.id,
+                "partner_id": other_supplier.id,
+                "picking_type_id": dropship_type.id,
+                "dest_address_id": customer.id,
+                "order_line": [
+                    Command.create(
+                        {
+                            "product_id": self.consumable_product.id,
+                            "product_qty": 3,
+                            "price_unit": 450,
+                        }
+                    )
+                ],
+            }
+        )
+        purchase.partner_id = self.partner_company_b
+        self.assertEqual(purchase.picking_type_id, dropship_type)
+        sale = self._approve_po(purchase)
+        self.assertEqual(sale.partner_shipping_id, customer)
+        self._ship(sale, 3)
+        dropship_receipt = purchase.picking_ids
+        self.assertEqual(dropship_receipt.picking_type_id, dropship_type)
+        self.assertEqual(dropship_receipt.state, "done")
+        self.assertEqual(dropship_receipt.move_ids.quantity, 3)
+        self.assertFalse(self._physical_receipts(purchase))
+        self.assertNotIn(
+            self.warehouse_a.incoming_transit_location_id,
+            purchase.picking_ids.move_ids.location_dest_id,
+        )
+        self.assertEqual(purchase.order_line.qty_received, 3)

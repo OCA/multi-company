@@ -9,5 +9,9 @@ the received quantity of the purchase.
 
 This complements *Sync the receipt with the delivery* of
 `purchase_sale_stock_inter_company`, where the seller's delivery
-validates the buyer's reception itself (dropship, or a warehouse that
-does not record its receptions).
+validates the buyer's reception itself (a warehouse that does not
+record its receptions).
+
+A dropship purchase keeps its operation type: the seller's delivery to
+the end customer validates the buyer's dropship receipt with the
+shipped quantities, and nothing goes through the incoming transit.

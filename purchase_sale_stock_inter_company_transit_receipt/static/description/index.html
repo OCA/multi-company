@@ -379,8 +379,11 @@ warehouse waits for the goods to arrive, and only its validation sets
 the received quantity of the purchase.</p>
 <p>This complements <em>Sync the receipt with the delivery</em> of
 <tt class="docutils literal">purchase_sale_stock_inter_company</tt>, where the seller’s delivery
-validates the buyer’s reception itself (dropship, or a warehouse that
-does not record its receptions).</p>
+validates the buyer’s reception itself (a warehouse that does not record
+its receptions).</p>
+<p>A dropship purchase keeps its operation type: the seller’s delivery to
+the end customer validates the buyer’s dropship receipt with the shipped
+quantities, and nothing goes through the incoming transit.</p>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">
