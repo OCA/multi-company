@@ -142,6 +142,7 @@ class AccountMove(models.Model):
                     "dest_company_id": dest_company.id,
                 }
             )
+        return dest_journal
 
     def _inter_company_create_invoice(self, dest_company):
         """create an invoice for the given company : it will copy
@@ -150,7 +151,11 @@ class AccountMove(models.Model):
         :rtype dest_company : res.company record
         """
         self.ensure_one()
-        self = self.with_context(check_move_validity=False)
+        # Remove default_ context keys
+        ctx = clean_context(self.env.context)
+        ctx["check_move_validity"] = False
+        # pylint: disable=W8121
+        self = self.with_context(ctx)
         # check intercompany product
         self._check_intercompany_product(dest_company)
         # if an invoice has already been generated
@@ -240,12 +245,13 @@ class AccountMove(models.Model):
         :rtype dest_company : res.company record
         """
         self.ensure_one()
-        self = self.with_context(**clean_context(self.env.context))
         # check if the journal is define in dest company
-        self._check_dest_journal(dest_company)
+        dest_journal = self._check_dest_journal(dest_company)
         vals = {
             "move_type": self._get_destination_invoice_type(),
             "partner_id": self.company_id.partner_id.id,
+            "company_id": dest_company.id,
+            "journal_id": dest_journal.id,
             "ref": self.name,
             "payment_reference": self.payment_reference,
             "invoice_date": self.invoice_date,
@@ -347,6 +353,10 @@ class AccountMoveLine(models.Model):
             **{"allowed_company_ids": [dest_company.id]}
         ).check_access("read")
 
+    def _get_intercompany_taxes(self, vals):
+        new_line = self.new(vals)
+        return new_line._get_computed_taxes()
+
     @api.model
     def _prepare_account_move_line(self, dest_move, dest_company):
         """Generate invoice line values
@@ -358,6 +368,7 @@ class AccountMoveLine(models.Model):
         self.ensure_one()
         vals = {
             "product_id": self.product_id.id or False,
+            "product_uom_id": self.product_uom_id.id,
             "quantity": self.quantity,
             "discount": self.discount,
             "move_id": dest_move.id,
@@ -370,8 +381,7 @@ class AccountMoveLine(models.Model):
         if hasattr(self, "start_date") and hasattr(self, "end_date"):
             vals["start_date"] = self.start_date
             vals["end_date"] = self.end_date
-        new_line = self.new(vals)
-        new_taxes = new_line._get_computed_taxes()
+        new_taxes = self._get_intercompany_taxes(vals)
         vals["tax_ids"] = [Command.set(new_taxes.ids)]
         price_unit = self.price_unit
         base_line = self.move_id._prepare_product_base_line_for_taxes_computation(self)
