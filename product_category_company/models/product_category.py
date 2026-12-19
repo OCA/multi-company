@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import api, fields, models
+from odoo.fields import Domain
 
 
 class ProductCategory(models.Model):
@@ -18,6 +19,11 @@ class ProductCategory(models.Model):
 
     @api.model
     def _search(self, domain, *args, **kwargs):
-        if "company_id" not in (item[0] for item in domain):
-            domain += [("company_id", "in", [False] + self.env.user.company_ids.ids)]
+        domain = Domain(domain)
+        if not any(
+            cond.field_expr == "company_id" for cond in domain.iter_conditions()
+        ):
+            domain &= Domain(
+                "company_id", "in", [False] + self.env.user.company_ids.ids
+            )
         return super()._search(domain, *args, **kwargs)

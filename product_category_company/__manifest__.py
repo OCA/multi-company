@@ -5,7 +5,7 @@
 {
     "name": "Product Category Company",
     "summary": "Product categories as company dependent",
-    "version": "19.0.1.0.1",
+    "version": "20.0.1.0.0",
     "category": "Product",
     "website": "https://github.com/OCA/multi-company",
     "author": "Akretion, Odoo Community Association (OCA)",
@@ -18,6 +18,6 @@
     "data": [
         "views/product_category.xml",
         "views/product_template_view.xml",
-        "security/ir_rule.xml",
+        "security/ir.access.csv",
     ],
 }

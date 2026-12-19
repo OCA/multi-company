@@ -9,6 +9,8 @@ from odoo.addons.base.tests.common import BaseCommon
 
 
 class TestProductCategoryMultiCompany(BaseCommon):
+    _test_user_groups = None
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -85,8 +87,8 @@ class TestProductCategoryMultiCompany(BaseCommon):
         )
         # No error.
         product.categ_id = self.categ_2
-        # A really weird case... Maybe this shouldn't be possible.
-        product.categ_id = self.categ_3
+        with self.assertRaises(UserError):
+            product.categ_id = self.categ_3
 
     def test_two_users_different_companies_same_product(self):
         """A user that is not a member of `base.group_multi_company`
