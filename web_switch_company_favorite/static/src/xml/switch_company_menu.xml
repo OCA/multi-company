@@ -23,24 +23,24 @@
                 <button
                     type="button"
                     class="btn btn-sm flex-fill py-2 border-0 rounded-0 shadow-none o_company_tab_btn o_company_tab_companies"
-                    t-att-class="state.activeTab === 'companies' ? 'active fw-bold text-primary' : 'text-muted'"
+                    t-att-class="this.state.activeTab === 'companies' ? 'active fw-bold text-primary' : 'text-muted'"
                     t-on-click="() => this.setActiveTab('companies')"
                 >
-                    <i class="fa fa-building me-1" /> Companies
+                    <i class="oi me-1" data-icon="business" /> Companies
                 </button>
                 <button
                     type="button"
                     class="btn btn-sm flex-fill py-2 border-0 rounded-0 shadow-none o_company_tab_btn o_company_tab_favorites"
-                    t-att-class="state.activeTab === 'favorites' ? 'active fw-bold text-primary' : 'text-muted'"
+                    t-att-class="this.state.activeTab === 'favorites' ? 'active fw-bold text-primary' : 'text-muted'"
                     t-on-click="() => this.setActiveTab('favorites')"
                 >
-                    <i class="fa fa-star me-1" /> Favorites
+                    <i class="oi oi-filled me-1" data-icon="star" /> Favorites
                 </button>
             </div>
 
             <!-- Tab 1: Companies list -->
             <div
-                t-if="state.activeTab === 'companies'"
+                t-if="this.state.activeTab === 'companies'"
                 class="o_company_tab_companies_content pt-2"
             >
                 <t t-call="web.SwitchCompanyMenu.Items" />
@@ -48,7 +48,7 @@
 
             <!-- Tab 2: Favorite Filters -->
             <div
-                t-if="state.activeTab === 'favorites'"
+                t-if="this.state.activeTab === 'favorites'"
                 class="d-flex flex-column pt-2 px-2 flex-grow-1 min-height-0 overflow-hidden"
                 style="min-width: 280px;"
             >
@@ -62,10 +62,10 @@
                     <button
                         type="button"
                         class="btn btn-xs btn-outline-primary d-none d-md-flex align-items-center gap-1 py-1 px-1"
-                        t-on-click="createFavoriteFilter"
+                        t-on-click="() => this.createFavoriteFilter()"
                         style="font-size: 0.75rem;"
                     >
-                        <i class="fa fa-plus-circle" /> Create
+                        <i class="oi oi-filled" data-icon="add_circle" /> Create
                     </button>
                 </div>
 
@@ -73,30 +73,33 @@
                     class="o_company_favorites_list overflow-auto flex-grow-1"
                     style="max-height: 300px; min-height: 120px;"
                 >
-                    <t t-if="!state.favorites || !state.favorites.length">
+                    <t t-if="!this.state.favorites || !this.state.favorites.length">
                         <div
                             class="text-muted text-center py-2 small d-flex flex-column align-items-center justify-content-center"
                         >
-                            <i class="fa fa-filter fa-2x mb-1 text-black-50" />
+                            <i
+                            class="oi oi-2x mb-1 text-black-50"
+                            data-icon="filter_alt"
+                        />
                             No favorite filters found.
                         </div>
                     </t>
                     <t t-else="">
                         <div class="list-group list-group-flush">
                             <t
-                                t-foreach="userFavorites"
+                                t-foreach="this.userFavorites"
                                 t-as="favorite_filter"
                                 t-key="favorite_filter.id"
                             >
                                 <t t-call="web_switch_company_favorite.FavoriteItem" />
                             </t>
                             <t
-                                t-if="userFavorites.length &amp;&amp; sharedFavorites.length"
+                                t-if="this.userFavorites.length &amp;&amp; this.sharedFavorites.length"
                             >
                                 <div class="dropdown-divider my-2" role="separator" />
                             </t>
                             <t
-                                t-foreach="sharedFavorites"
+                                t-foreach="this.sharedFavorites"
                                 t-as="favorite_filter"
                                 t-key="favorite_filter.id"
                             >
@@ -119,12 +122,13 @@
                 t-att-title="favorite_filter.name"
             >
                 <i
-                    t-att-class="favorite_filter.user_ids &amp;&amp; favorite_filter.user_ids.length === 0 ? 'fa fa-users text-info me-2' : 'fa fa-user text-muted me-2'"
+                    t-att-class="favorite_filter.user_ids &amp;&amp; favorite_filter.user_ids.length === 0 ? 'oi oi-filled text-info me-2' : 'oi oi-filled text-muted me-2'"
+                    t-att-data-icon="favorite_filter.user_ids &amp;&amp; favorite_filter.user_ids.length === 0 ? 'group' : 'person'"
                     t-att-title="favorite_filter.user_ids &amp;&amp; favorite_filter.user_ids.length === 0 ? 'Shared filter' : 'Private filter'"
                 />
                 <span
                     class="small text-truncate text-dark fw-medium"
-                    t-esc="favorite_filter.name"
+                    t-out="favorite_filter.name"
                 />
             </div>
             <div
@@ -136,7 +140,7 @@
                     t-on-click.stop="() => this.editFavoriteFilter(favorite_filter)"
                     title="Edit filter"
                 >
-                    <i class="fa fa-cog" />
+                    <i class="oi oi-filled" data-icon="settings" />
                 </button>
                 <button
                     type="button"
@@ -144,7 +148,7 @@
                     t-on-click.stop="() => this.deleteFavoriteFilter(favorite_filter)"
                     title="Delete filter"
                 >
-                    <i class="fa fa-trash-o" />
+                    <i class="oi" data-icon="delete" />
                 </button>
             </div>
         </div>

@@ -6,7 +6,7 @@ registry.category("web_tour.tours").add("web_switch_company_favorite_apply", {
     steps: () => [
         {
             content: "Open switch company menu",
-            trigger: ".o_switch_company_menu button",
+            trigger: "button.o_switch_company_menu, .o_switch_company_menu button",
             run: "click",
         },
         {
@@ -38,12 +38,12 @@ registry.category("web_tour.tours").add("web_switch_company_favorite_apply", {
         {
             content: "Verify Company C is selected",
             trigger:
-                ".o_switch_company_item:has(.company_label:contains('Company C')) [role='menuitemcheckbox'][aria-checked='true']",
+                ".o_switch_company_item:has(.company_label:contains('Company C')) input[type='checkbox']:checked",
         },
         {
             content: "Verify Company D is selected",
             trigger:
-                ".o_switch_company_item:has(.company_label:contains('Company D')) [role='menuitemcheckbox'][aria-checked='true']",
+                ".o_switch_company_item:has(.company_label:contains('Company D')) input[type='checkbox']:checked",
         },
         {
             content: "Verify Confirm button is visible",
@@ -59,7 +59,7 @@ registry.category("web_tour.tours").add("web_switch_company_favorite_create", {
     steps: () => [
         {
             content: "Open switch company menu",
-            trigger: ".o_switch_company_menu button",
+            trigger: "button.o_switch_company_menu, .o_switch_company_menu button",
             run: "click",
         },
         {
@@ -100,7 +100,7 @@ registry.category("web_tour.tours").add("web_switch_company_favorite_edit", {
     steps: () => [
         {
             content: "Open switch company menu",
-            trigger: ".o_switch_company_menu button",
+            trigger: "button.o_switch_company_menu, .o_switch_company_menu button",
             run: "click",
         },
         {
@@ -153,7 +153,7 @@ registry.category("web_tour.tours").add("web_switch_company_favorite_delete", {
     steps: () => [
         {
             content: "Open switch company menu",
-            trigger: ".o_switch_company_menu button",
+            trigger: "button.o_switch_company_menu, .o_switch_company_menu button",
             run: "click",
         },
         {

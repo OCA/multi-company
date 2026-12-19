@@ -5,7 +5,7 @@
 {
     "name": "Web Switch Company Favorite",
     "summary": "Add favorites tab to company switcher menu",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "author": "ACSONE SA/NV, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/multi-company",
