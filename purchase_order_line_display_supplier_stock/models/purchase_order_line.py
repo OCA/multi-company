@@ -84,7 +84,7 @@ class PurchaseOrderLine(models.Model):
             line.display_qty_supplier_widget = True
             line.qty_supplier_issue = line in issue_lines
             line.qty_supplier_widget_data = {
-                "vendor_name": company.display_name,
+                "supplier_name": company.display_name,
                 "qty": qty_by_line[line],
                 "date": fields.Date.to_string(date_by_product.get(line.product_id.id)),
             }

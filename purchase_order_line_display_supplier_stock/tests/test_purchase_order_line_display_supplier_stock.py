@@ -15,11 +15,11 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, **DISABLED_MAIL_CONTEXT))
         cls.main_company = cls.env.ref("base.main_company")
-        cls.vendor_company = cls.env["res.company"].create({"name": "Vendor Co"})
-        cls.vendor_warehouse = cls.env["stock.warehouse"].search(
-            [("company_id", "=", cls.vendor_company.id)], limit=1
+        cls.supplier_company = cls.env["res.company"].create({"name": "Supplier Co"})
+        cls.supplier_warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.supplier_company.id)], limit=1
         )
-        cls.vendor_warehouse.display_stock_on_sol = True
+        cls.supplier_warehouse.display_stock_on_sol = True
         cls.product = cls.env["product.product"].create(
             {
                 "name": "Test Product",
@@ -30,12 +30,12 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         cls.supplier_stock = 30
         cls.env["stock.quant"]._update_available_quantity(
             cls.product,
-            cls.vendor_warehouse.lot_stock_id,
+            cls.supplier_warehouse.lot_stock_id,
             cls.supplier_stock,
         )
         cls.purchase_order = cls.env["purchase.order"].create(
             {
-                "partner_id": cls.vendor_company.partner_id.id,
+                "partner_id": cls.supplier_company.partner_id.id,
                 "company_id": cls.main_company.id,
                 "order_line": [
                     (
@@ -63,7 +63,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         )
 
     def _create_incoming_move(self, name, date, qty=5, warehouse=None):
-        warehouse = warehouse or self.vendor_warehouse
+        warehouse = warehouse or self.supplier_warehouse
         return self.env["stock.move"].create(
             {
                 "name": name,
@@ -72,7 +72,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
                 "product_uom_qty": qty,
                 "location_id": self.env.ref("stock.stock_location_suppliers").id,
                 "location_dest_id": warehouse.lot_stock_id.id,
-                "company_id": self.vendor_company.id,
+                "company_id": self.supplier_company.id,
                 "date": date,
             }
         )
@@ -80,7 +80,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
     def _set_supplier_stock(self, qty):
         self.env["stock.quant"]._update_available_quantity(
             self.product,
-            self.vendor_warehouse.lot_stock_id,
+            self.supplier_warehouse.lot_stock_id,
             qty - self.supplier_stock,
         )
         self.line.invalidate_recordset()
@@ -92,7 +92,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
 
     def test_purchase_user_sees_supplier_stock(self):
         with self.assertRaises(AccessError):
-            self.vendor_warehouse.with_user(self.purchase_user).check_access("read")
+            self.supplier_warehouse.with_user(self.purchase_user).check_access("read")
         line = self.line.with_user(self.purchase_user)
         line.invalidate_recordset()
         self.assertEqual(30.0, line.qty_supplier_widget_data["qty"])
@@ -107,9 +107,9 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
     def test_supplier_stock_summed_over_warehouses(self):
         warehouse_2 = self.env["stock.warehouse"].create(
             {
-                "name": "Vendor WH2",
+                "name": "Supplier WH2",
                 "code": "VWH2",
-                "company_id": self.vendor_company.id,
+                "company_id": self.supplier_company.id,
                 "display_stock_on_sol": True,
             }
         )
@@ -135,9 +135,9 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         lines = self.line | other_order.order_line
         lines.invalidate_recordset()
         self.assertEqual(
-            [("Vendor Co", 30.0), ("Other Supplier Co", 7.0)],
+            [("Supplier Co", 30.0), ("Other Supplier Co", 7.0)],
             [
-                (data["vendor_name"], data["qty"])
+                (data["supplier_name"], data["qty"])
                 for data in lines.mapped("qty_supplier_widget_data")
             ],
         )
@@ -146,12 +146,12 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         shelf = self.env["stock.location"].create(
             {
                 "name": "Shelf",
-                "location_id": self.vendor_warehouse.lot_stock_id.id,
-                "company_id": self.vendor_company.id,
+                "location_id": self.supplier_warehouse.lot_stock_id.id,
+                "company_id": self.supplier_company.id,
             }
         )
         self.env["stock.quant"]._update_available_quantity(self.product, shelf, 4)
-        self.vendor_warehouse.display_stock_location_ids = shelf
+        self.supplier_warehouse.display_stock_location_ids = shelf
         self.line.invalidate_recordset()
         self.assertEqual(4.0, self.line.qty_supplier_widget_data["qty"])
 
@@ -164,7 +164,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.assertFalse(self.line.qty_supplier_widget_data)
 
     def test_no_widget_without_flagged_warehouse(self):
-        self.vendor_warehouse.display_stock_on_sol = False
+        self.supplier_warehouse.display_stock_on_sol = False
         self.line.invalidate_recordset()
         self.assertFalse(self.line.display_qty_supplier_widget)
         self.assertFalse(self.line.qty_supplier_issue)
@@ -207,9 +207,9 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self._set_supplier_stock(0)
         hidden_warehouse = self.env["stock.warehouse"].create(
             {
-                "name": "Vendor hidden WH",
+                "name": "Supplier hidden WH",
                 "code": "VHWH",
-                "company_id": self.vendor_company.id,
+                "company_id": self.supplier_company.id,
             }
         )
         move = self._create_incoming_move(

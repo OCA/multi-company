@@ -28,7 +28,7 @@
                 <tbody>
                     <tr>
                         <td>
-                            <span t-out="row.vendor_name" />
+                            <span t-out="row.supplier_name" />
                         </td>
                         <td
                             t-if="!props.record.data.qty_supplier_issue"
