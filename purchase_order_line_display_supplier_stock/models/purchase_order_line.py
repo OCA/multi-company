@@ -39,33 +39,28 @@ class PurchaseOrderLine(models.Model):
             .with_context(warehouse_id=warehouse.id)[stock_field]
         )
 
-    def _get_supplier_replenishment_date(self, company):
-        self.ensure_one()
-        move = (
+    def _get_supplier_replenishment_date_by_product(self, company, warehouses):
+        groups = (
             self.env["stock.move"]
             .sudo()
-            .search(
+            ._read_group(
                 [
-                    ("product_id", "=", self.product_id.id),
+                    ("product_id", "in", self.product_id.ids),
                     ("company_id", "=", company.id),
                     ("location_id.usage", "!=", "internal"),
                     ("location_dest_id.usage", "=", "internal"),
+                    ("location_dest_id", "child_of", warehouses.view_location_id.ids),
                     (
                         "state",
                         "in",
-                        [
-                            "confirmed",
-                            "waiting",
-                            "assigned",
-                            "partially_available",
-                        ],
+                        ["confirmed", "waiting", "assigned", "partially_available"],
                     ),
                 ],
-                order="date",
-                limit=1,
+                groupby=["product_id"],
+                aggregates=["date:min"],
             )
         )
-        return fields.Date.to_date(move.date) if move else "Not scheduled yet"
+        return {product.id: fields.Date.to_date(date) for product, date in groups}
 
     @api.depends("product_id", "order_id.partner_id")
     def _compute_qty_supplier_widget(self):
@@ -95,13 +90,17 @@ class PurchaseOrderLine(models.Model):
                     total += line._get_supplier_display_stock_qty(
                         product, warehouse, vendor_company, stock_field
                     )
+                date = (
+                    False
+                    if total
+                    else line._get_supplier_replenishment_date_by_product(
+                        vendor_company, warehouses
+                    ).get(product.id)
+                )
                 res = {
                     "vendor_name": vendor_company.display_name,
                     "qty": total,
-                    # TODO compute date if free = 0 and virtual > 0
-                    "date": line._get_supplier_replenishment_date(vendor_company)
-                    if not total
-                    else fields.Date.today(),
+                    "date": fields.Date.to_string(date),
                 }
             line.qty_supplier_issue = False if total else True
             line.qty_supplier_widget_data = res

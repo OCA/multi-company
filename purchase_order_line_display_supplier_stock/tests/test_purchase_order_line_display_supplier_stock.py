@@ -53,7 +53,8 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         )
         cls.line = cls.purchase_order.order_line
 
-    def _create_incoming_move(self, name, date, qty=5):
+    def _create_incoming_move(self, name, date, qty=5, warehouse=None):
+        warehouse = warehouse or self.vendor_warehouse
         return self.env["stock.move"].create(
             {
                 "name": name,
@@ -61,7 +62,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
                 "product_uom": self.product.uom_id.id,
                 "product_uom_qty": qty,
                 "location_id": self.env.ref("stock.stock_location_suppliers").id,
-                "location_dest_id": self.vendor_warehouse.lot_stock_id.id,
+                "location_dest_id": warehouse.lot_stock_id.id,
                 "company_id": self.vendor_company.id,
                 "date": date,
             }
@@ -100,16 +101,31 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         move_early = self._create_incoming_move("R2", "2026-09-01 08:00:00")
         (move_late | move_early).sudo()._action_confirm()
         self.line.invalidate_recordset(fnames=["qty_supplier_widget_data"])
-        self.assertEqual(
-            fields.Date.from_string("2026-09-01"),
-            self.line.qty_supplier_widget_data["date"],
+        self.assertEqual("2026-09-01", self.line.qty_supplier_widget_data["date"])
+
+    def test_replenishment_date_ignores_unflagged_warehouses(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.product,
+            self.vendor_warehouse.lot_stock_id,
+            quantity=-30,
         )
+        hidden_warehouse = self.env["stock.warehouse"].create(
+            {
+                "name": "Vendor hidden WH",
+                "code": "VHWH",
+                "company_id": self.vendor_company.id,
+            }
+        )
+        move = self._create_incoming_move(
+            "Hidden", "2026-09-01 08:00:00", warehouse=hidden_warehouse
+        )
+        move.sudo()._action_confirm()
+        self.line.invalidate_recordset(fnames=["qty_supplier_widget_data"])
+        self.assertFalse(self.line.qty_supplier_widget_data["date"])
 
     def test_stock_takes_precedence_over_replenishment_date(self):
         move = self._create_incoming_move("Incoming", "2026-09-01 08:00:00")
         move.sudo()._action_confirm()
         self.line.invalidate_recordset(fnames=["qty_supplier_widget_data"])
         self.assertEqual(30.0, self.line.qty_supplier_widget_data["qty"])
-        self.assertEqual(
-            fields.Date.today(), self.line.qty_supplier_widget_data["date"]
-        )
+        self.assertFalse(self.line.qty_supplier_widget_data["date"])

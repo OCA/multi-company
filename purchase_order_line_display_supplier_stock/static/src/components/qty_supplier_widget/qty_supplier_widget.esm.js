@@ -1,6 +1,7 @@
 import {registry} from "@web/core/registry";
 import {usePopover} from "@web/core/popover/popover_hook";
 import {Component} from "@odoo/owl";
+import {deserializeDate, formatDate} from "@web/core/l10n/dates";
 import {formatFloat} from "@web/views/fields/formatters";
 import {standardWidgetProps} from "@web/views/widgets/standard_widget_props";
 
@@ -13,6 +14,12 @@ export class QtySupplierPopover extends Component {
 
     get qty() {
         return formatFloat(this.props.record.data.qty_supplier_widget_data.qty);
+    }
+
+    get date() {
+        return formatDate(
+            deserializeDate(this.props.record.data.qty_supplier_widget_data.date)
+        );
     }
 }
 

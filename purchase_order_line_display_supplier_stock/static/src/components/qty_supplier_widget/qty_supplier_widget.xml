@@ -21,7 +21,6 @@
                 <thead>
                     <tr>
                         <th>Supplier</th>
-                        <!-- TODO we should display the field name (available, free, virtual) -->
                         <th t-if="row.qty">Quantity</th>
                         <th t-else="">Replenishment Date</th>
                     </tr>
@@ -35,7 +34,8 @@
                             <span t-out="qty" />
                         </td>
                         <td t-else="" class="text-end">
-                            <span t-out="row.date" />
+                            <span t-if="row.date" t-out="date" />
+                            <span t-else="">Not scheduled yet</span>
                         </td>
                     </tr>
                 </tbody>
