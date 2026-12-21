@@ -19,7 +19,7 @@
         "sale_stock_qty_by_warehouse",
     ],
     "data": [
-        "views/purchase_order_line.xml",
+        "views/purchase_order_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
