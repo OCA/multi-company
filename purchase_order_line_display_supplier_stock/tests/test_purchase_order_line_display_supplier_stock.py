@@ -120,6 +120,19 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         )
         self.assertEqual(42.0, self.line.qty_supplier_widget_data["qty"])
 
+    def test_supplier_stock_restricted_to_display_locations(self):
+        shelf = self.env["stock.location"].create(
+            {
+                "name": "Shelf",
+                "location_id": self.vendor_warehouse.lot_stock_id.id,
+                "company_id": self.vendor_company.id,
+            }
+        )
+        self.env["stock.quant"]._update_available_quantity(self.product, shelf, 4)
+        self.vendor_warehouse.display_stock_location_ids = shelf
+        self.line.invalidate_recordset()
+        self.assertEqual(4.0, self.line.qty_supplier_widget_data["qty"])
+
     def test_no_widget_when_supplier_not_a_company(self):
         self.purchase_order.partner_id = self.env["res.partner"].create(
             {"name": "External Supplier"}

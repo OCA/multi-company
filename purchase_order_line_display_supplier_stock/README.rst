@@ -28,17 +28,20 @@ Purchase Order Line Display Supplier Stock
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
 
-This module allows to display stock levels in purchase order line when
-supplier is another company of the group (inter-company purchase
-orders).
+This module displays, on each purchase order line, the stock available
+at the supplier when that supplier is another company of the group
+(intercompany purchases), so the buying company sees it as early as the
+RFQ stage.
 
-The displayed quantity is the **sum** of chosen warehouses and locations
-and on the same global stock field setting from
+The displayed quantity is the **sum** of the stock of the supplier
+company's warehouses flagged *Display stock on Sale Order Line*,
+restricted to their *Sale Order Line Stock Locations* when set. It uses
+the same warehouse settings and the same global stock field setting as
 ``sale_stock_qty_by_warehouse``.
 
-The widget also shows the supplier's first expected replenishment date
-for the product when there is no stock, so the buying company can see it
-as early as the RFQ stage.
+When there is no stock, it shows the supplier's first expected
+replenishment date for the product in the flagged warehouses, whatever
+their *Sale Order Line Stock Locations*.
 
 **Table of contents**
 

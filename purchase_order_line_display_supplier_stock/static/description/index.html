@@ -370,15 +370,18 @@ ul.auto-toc {
 !! source digest: sha256:9ccb9b3e58bf60672be1dccdc2a7d57f89ebf67ed8f738a367a428be9ee8ca94
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/licence-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/multi-company/tree/18.0/purchase_order_line_display_supplier_stock"><img alt="OCA/multi-company" src="https://img.shields.io/badge/github-OCA%2Fmulti--company-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/multi-company-18-0/multi-company-18-0-purchase_order_line_display_supplier_stock"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/multi-company&amp;target_branch=18.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>This module allows to display stock levels in purchase order line when
-supplier is another company of the group (inter-company purchase
-orders).</p>
-<p>The displayed quantity is the <strong>sum</strong> of chosen warehouses and locations
-and on the same global stock field setting from
+<p>This module displays, on each purchase order line, the stock available
+at the supplier when that supplier is another company of the group
+(intercompany purchases), so the buying company sees it as early as the
+RFQ stage.</p>
+<p>The displayed quantity is the <strong>sum</strong> of the stock of the supplier
+company’s warehouses flagged <em>Display stock on Sale Order Line</em>,
+restricted to their <em>Sale Order Line Stock Locations</em> when set. It uses
+the same warehouse settings and the same global stock field setting as
 <tt class="docutils literal">sale_stock_qty_by_warehouse</tt>.</p>
-<p>The widget also shows the supplier’s first expected replenishment date
-for the product when there is no stock, so the buying company can see it
-as early as the RFQ stage.</p>
+<p>When there is no stock, it shows the supplier’s first expected
+replenishment date for the product in the flagged warehouses, whatever
+their <em>Sale Order Line Stock Locations</em>.</p>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">

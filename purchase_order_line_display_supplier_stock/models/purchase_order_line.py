@@ -34,15 +34,6 @@ class PurchaseOrderLine(models.Model):
             )
         )
 
-    def _get_supplier_display_stock_qty(self, product, warehouse, company, stock_field):
-        # sudo: the stock belongs to the supplier company; the caller reads
-        # only its warehouses flagged display_stock_on_sol
-        return (
-            product.sudo()
-            .with_company(company)
-            .with_context(warehouse_id=warehouse.id)[stock_field]
-        )
-
     def _get_supplier_replenishment_date_by_product(self, company, warehouses):
         # sudo: the moves belong to the supplier company, limited to its
         # flagged warehouses
@@ -73,13 +64,7 @@ class PurchaseOrderLine(models.Model):
 
     @api.depends("product_id", "order_id.partner_id")
     def _compute_qty_supplier_widget(self):
-        stock_field = (
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param(
-                "sale_stock_qty_by_warehouse.stock_field_on_sol", "qty_available"
-            )
-        )
+        stock_field = self.env["sale.order.line"]._get_qty_by_warehouse_stock_field()
         for line in self:
             res = {}
             total = 0
@@ -87,25 +72,17 @@ class PurchaseOrderLine(models.Model):
             vendor_company = line._get_supplier_company()
             product = line.product_id
             # sudo: the buyer is usually not allowed in the supplier company;
-            # only its warehouses flagged display_stock_on_sol are read
-            warehouses = (
-                self.env["stock.warehouse"]
-                .sudo()
-                .search(
-                    [
-                        ("company_id", "=", vendor_company.id),
-                        ("display_stock_on_sol", "=", True),
-                    ]
-                )
-            )
+            # only the stock of its warehouses flagged display_stock_on_sol is read
+            sale_line = self.env["sale.order.line"].sudo().with_company(vendor_company)
+            warehouses = sale_line._get_qty_by_warehouse_warehouses(vendor_company)
             line.display_qty_supplier_widget = bool(
                 product.type == "consu" and product.is_storable and warehouses
             )
             if line.display_qty_supplier_widget:
-                for warehouse in warehouses:
-                    total += line._get_supplier_display_stock_qty(
-                        product, warehouse, vendor_company, stock_field
-                    )
+                qty_by_warehouse = sale_line._get_products_qty_by_warehouse(
+                    product.with_env(sale_line.env), warehouses, stock_field
+                )[product.id]
+                total = sum(row["qty"] for row in qty_by_warehouse.values())
                 issue = (
                     float_compare(total, 0, precision_rounding=product.uom_id.rounding)
                     <= 0
