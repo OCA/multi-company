@@ -17,11 +17,10 @@ export class QtySupplierPopover extends Component {
 }
 
 export class QtySupplierWidget extends Component {
-    static components = {Popover: QtySupplierPopover};
     static template = "purchase_order_line_display_supplier_stock.QtySupplier";
     static props = {...standardWidgetProps};
     setup() {
-        this.popover = usePopover(this.constructor.components.Popover, {
+        this.popover = usePopover(QtySupplierPopover, {
             position: "top",
         });
     }
