@@ -60,7 +60,10 @@ class PurchaseOrderLine(models.Model):
                 aggregates=["date:min"],
             )
         )
-        return {product.id: fields.Date.to_date(date) for product, date in groups}
+        return {
+            product.id: fields.Date.context_today(self, date)
+            for product, date in groups
+        }
 
     @api.depends("product_id", "order_id.partner_id")
     def _compute_qty_supplier_widget(self):

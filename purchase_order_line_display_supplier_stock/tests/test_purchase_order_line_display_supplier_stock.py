@@ -103,6 +103,18 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.line.invalidate_recordset(fnames=["qty_supplier_widget_data"])
         self.assertEqual("2026-09-01", self.line.qty_supplier_widget_data["date"])
 
+    def test_replenishment_date_in_user_timezone(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.product,
+            self.vendor_warehouse.lot_stock_id,
+            quantity=-30,
+        )
+        move = self._create_incoming_move("Evening", "2026-09-01 20:00:00")
+        move.sudo()._action_confirm()
+        line = self.line.with_context(tz="Pacific/Auckland")
+        line.invalidate_recordset(fnames=["qty_supplier_widget_data"])
+        self.assertEqual("2026-09-02", line.qty_supplier_widget_data["date"])
+
     def test_replenishment_date_ignores_unflagged_warehouses(self):
         self.env["stock.quant"]._update_available_quantity(
             self.product,
