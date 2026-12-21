@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+mailing_mailing_rule,mailing.mailing multi-company,mailing.mailing,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+mailing_list_rule,mailing.list multi-company,mailing.list,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+mailing_contact_rule,mailing.contact multi-company,mailing.contact,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
