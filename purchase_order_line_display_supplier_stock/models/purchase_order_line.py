@@ -84,9 +84,6 @@ class PurchaseOrderLine(models.Model):
             total = 0
             vendor_company = line._get_supplier_company()
             product = line.product_id
-            line.display_qty_supplier_widget = (
-                product.type == "consu" and product.is_storable
-            )
             # sudo: the buyer is usually not allowed in the supplier company;
             # only its warehouses flagged display_stock_on_sol are read
             warehouses = (
@@ -99,7 +96,10 @@ class PurchaseOrderLine(models.Model):
                     ]
                 )
             )
-            if warehouses:
+            line.display_qty_supplier_widget = bool(
+                product.type == "consu" and product.is_storable and warehouses
+            )
+            if line.display_qty_supplier_widget:
                 for warehouse in warehouses:
                     total += line._get_supplier_display_stock_qty(
                         product, warehouse, vendor_company, stock_field
@@ -116,5 +116,5 @@ class PurchaseOrderLine(models.Model):
                     "qty": total,
                     "date": fields.Date.to_string(date),
                 }
-            line.qty_supplier_issue = False if total else True
+            line.qty_supplier_issue = line.display_qty_supplier_widget and not total
             line.qty_supplier_widget_data = res

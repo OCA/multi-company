@@ -77,6 +77,8 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         )
 
     def test_supplier_stock_from_intercompany_supplier(self):
+        self.assertTrue(self.line.display_qty_supplier_widget)
+        self.assertFalse(self.line.qty_supplier_issue)
         self.assertEqual(30.0, self.line.qty_supplier_widget_data["qty"])
 
     def test_purchase_user_sees_supplier_stock(self):
@@ -113,9 +115,27 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         )
         self.assertEqual(42.0, self.line.qty_supplier_widget_data["qty"])
 
-    def test_no_info_when_supplier_not_a_company(self):
-        self.purchase_order.partner_id = self.env.ref("base.res_partner_2")
+    def test_no_widget_when_supplier_not_a_company(self):
+        self.purchase_order.partner_id = self.env["res.partner"].create(
+            {"name": "External Supplier"}
+        )
+        self.assertFalse(self.line.display_qty_supplier_widget)
+        self.assertFalse(self.line.qty_supplier_issue)
         self.assertFalse(self.line.qty_supplier_widget_data)
+
+    def test_no_widget_without_flagged_warehouse(self):
+        self.vendor_warehouse.display_stock_on_sol = False
+        self.line.invalidate_recordset()
+        self.assertFalse(self.line.display_qty_supplier_widget)
+        self.assertFalse(self.line.qty_supplier_issue)
+
+    def test_no_widget_for_non_storable_product(self):
+        consumable = self.env["product.product"].create(
+            {"name": "Consumable", "type": "consu"}
+        )
+        self.line.product_id = consumable
+        self.assertFalse(self.line.display_qty_supplier_widget)
+        self.assertFalse(self.line.qty_supplier_issue)
 
     def test_replenishment_date_shown_when_no_stock(self):
         self.env["stock.quant"]._update_available_quantity(

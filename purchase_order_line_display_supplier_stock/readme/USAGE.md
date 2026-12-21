@@ -1,6 +1,10 @@
-When the supplier of a purchase order is a company of the group, each
-order line shows the summed supplier stock in the *Supplier Stock*
-column. When the supplier is an external partner, nothing is displayed.
+When the supplier of a purchase order is a company of the group with
+flagged warehouses, each line of a storable product shows an industry
+icon after the quantity. A click on it opens a popover with the summed
+supplier stock.
 
-The supplier stock is read across companies with elevated privileges;
-the exposure is opt-in through the warehouse flag.
+The icon turns red when the supplier has no stock: the popover then
+shows the first expected replenishment date, or *Not scheduled yet*.
+
+For an external supplier, or a supplier company without flagged
+warehouses, no icon is displayed.

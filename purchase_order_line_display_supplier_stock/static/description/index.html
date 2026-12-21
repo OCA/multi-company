@@ -405,11 +405,14 @@ hidden.</p>
 </div>
 <div class="section" id="usage">
 <h1><a class="toc-backref" href="#toc-entry-2">Usage</a></h1>
-<p>When the supplier of a purchase order is a company of the group, each
-order line shows the summed supplier stock in the <em>Supplier Stock</em>
-column. When the supplier is an external partner, nothing is displayed.</p>
-<p>The supplier stock is read across companies with elevated privileges;
-the exposure is opt-in through the warehouse flag.</p>
+<p>When the supplier of a purchase order is a company of the group with
+flagged warehouses, each line of a storable product shows an industry
+icon after the quantity. A click on it opens a popover with the summed
+supplier stock.</p>
+<p>The icon turns red when the supplier has no stock: the popover then
+shows the first expected replenishment date, or <em>Not scheduled yet</em>.</p>
+<p>For an external supplier, or a supplier company without flagged
+warehouses, no icon is displayed.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h1><a class="toc-backref" href="#toc-entry-3">Bug Tracker</a></h1>
