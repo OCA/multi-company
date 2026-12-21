@@ -23,6 +23,7 @@ class PurchaseOrderLine(models.Model):
         partner = self.order_id.partner_id
         if not self.product_id or not partner:
             return self.env["res.company"].browse()
+        # sudo: the buyer is usually not allowed in the supplier company
         return (
             self.env["res.company"]
             .sudo()
@@ -33,6 +34,8 @@ class PurchaseOrderLine(models.Model):
         )
 
     def _get_supplier_display_stock_qty(self, product, warehouse, company, stock_field):
+        # sudo: the stock belongs to the supplier company; the caller reads
+        # only its warehouses flagged display_stock_on_sol
         return (
             product.sudo()
             .with_company(company)
@@ -40,6 +43,8 @@ class PurchaseOrderLine(models.Model):
         )
 
     def _get_supplier_replenishment_date_by_product(self, company, warehouses):
+        # sudo: the moves belong to the supplier company, limited to its
+        # flagged warehouses
         groups = (
             self.env["stock.move"]
             .sudo()
@@ -82,11 +87,17 @@ class PurchaseOrderLine(models.Model):
             line.display_qty_supplier_widget = (
                 product.type == "consu" and product.is_storable
             )
-            warehouses = self.env["stock.warehouse"].search(
-                [
-                    ("company_id", "=", vendor_company.id),
-                    ("display_stock_on_sol", "=", True),
-                ]
+            # sudo: the buyer is usually not allowed in the supplier company;
+            # only its warehouses flagged display_stock_on_sol are read
+            warehouses = (
+                self.env["stock.warehouse"]
+                .sudo()
+                .search(
+                    [
+                        ("company_id", "=", vendor_company.id),
+                        ("display_stock_on_sol", "=", True),
+                    ]
+                )
             )
             if warehouses:
                 for warehouse in warehouses:

@@ -3,7 +3,8 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import fields
-from odoo.tests import TransactionCase
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, new_test_user
 
 from odoo.addons.base.tests.common import DISABLED_MAIL_CONTEXT
 
@@ -52,6 +53,13 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
             }
         )
         cls.line = cls.purchase_order.order_line
+        cls.purchase_user = new_test_user(
+            cls.env,
+            login="purchase_user",
+            groups="purchase.group_purchase_user",
+            company_id=cls.main_company.id,
+            company_ids=[cls.main_company.id],
+        )
 
     def _create_incoming_move(self, name, date, qty=5, warehouse=None):
         warehouse = warehouse or self.vendor_warehouse
@@ -70,6 +78,24 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
 
     def test_supplier_stock_from_intercompany_supplier(self):
         self.assertEqual(30.0, self.line.qty_supplier_widget_data["qty"])
+
+    def test_purchase_user_sees_supplier_stock(self):
+        with self.assertRaises(AccessError):
+            self.vendor_warehouse.with_user(self.purchase_user).check_access("read")
+        line = self.line.with_user(self.purchase_user)
+        line.invalidate_recordset()
+        self.assertEqual(30.0, line.qty_supplier_widget_data["qty"])
+
+    def test_purchase_user_sees_supplier_replenishment_date(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.product,
+            self.vendor_warehouse.lot_stock_id,
+            quantity=-30,
+        )
+        self._create_incoming_move("Incoming", "2026-09-01 08:00:00")._action_confirm()
+        line = self.line.with_user(self.purchase_user)
+        line.invalidate_recordset()
+        self.assertEqual("2026-09-01", line.qty_supplier_widget_data["date"])
 
     def test_supplier_stock_summed_over_warehouses(self):
         warehouse_2 = self.env["stock.warehouse"].create(
