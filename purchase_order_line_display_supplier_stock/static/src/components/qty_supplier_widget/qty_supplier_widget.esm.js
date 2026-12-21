@@ -1,8 +1,7 @@
-/** @odoo-module **/
-
 import {registry} from "@web/core/registry";
 import {usePopover} from "@web/core/popover/popover_hook";
 import {Component} from "@odoo/owl";
+import {formatFloat} from "@web/views/fields/formatters";
 import {standardWidgetProps} from "@web/views/widgets/standard_widget_props";
 
 export class QtySupplierPopover extends Component {
@@ -11,6 +10,10 @@ export class QtySupplierPopover extends Component {
         record: Object,
         close: Function,
     };
+
+    get qty() {
+        return formatFloat(this.props.record.data.qty_supplier_widget_data.qty);
+    }
 }
 
 export class QtySupplierWidget extends Component {
@@ -22,9 +25,8 @@ export class QtySupplierWidget extends Component {
             position: "top",
         });
     }
-    async showPopup(ev) {
-        const target = ev.currentTarget;
-        this.popover.open(target, {
+    showPopup(ev) {
+        this.popover.open(ev.currentTarget, {
             record: this.props.record,
         });
     }

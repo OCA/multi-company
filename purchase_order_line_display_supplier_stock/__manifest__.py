@@ -23,8 +23,8 @@
     ],
     "assets": {
         "web.assets_backend": [
-            "purchase_order_line_display_supplier_stock/static/src/widgets/qty_supplier_widget.esm.js",
-            "purchase_order_line_display_supplier_stock/static/src/widgets/qty_supplier_widget.xml",
+            "purchase_order_line_display_supplier_stock/static/src/components/qty_supplier_widget/qty_supplier_widget.esm.js",
+            "purchase_order_line_display_supplier_stock/static/src/components/qty_supplier_widget/qty_supplier_widget.xml",
         ],
     },
 }
