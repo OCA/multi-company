@@ -43,7 +43,7 @@ export const qtySupplierWidget = {
     fieldDependencies: [
         {name: "display_qty_supplier_widget", type: "boolean"},
         {name: "qty_supplier_issue", type: "boolean"},
-        {name: "qty_supplier_widget_data", type: "binary"},
+        {name: "qty_supplier_widget_data", type: "json"},
     ],
 };
 registry.category("view_widgets").add("qty_supplier_widget", qtySupplierWidget);

@@ -17,7 +17,7 @@ class PurchaseOrderLine(models.Model):
     qty_supplier_issue = fields.Boolean(
         compute="_compute_qty_supplier_widget",
     )
-    qty_supplier_widget_data = fields.Binary(
+    qty_supplier_widget_data = fields.Json(
         compute="_compute_qty_supplier_widget",
     )
 
