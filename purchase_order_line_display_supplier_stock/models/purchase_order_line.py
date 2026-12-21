@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import api, fields, models
+from odoo.tools import float_compare
 
 
 class PurchaseOrderLine(models.Model):
@@ -82,6 +83,7 @@ class PurchaseOrderLine(models.Model):
         for line in self:
             res = {}
             total = 0
+            issue = False
             vendor_company = line._get_supplier_company()
             product = line.product_id
             # sudo: the buyer is usually not allowed in the supplier company;
@@ -104,17 +106,21 @@ class PurchaseOrderLine(models.Model):
                     total += line._get_supplier_display_stock_qty(
                         product, warehouse, vendor_company, stock_field
                     )
+                issue = (
+                    float_compare(total, 0, precision_rounding=product.uom_id.rounding)
+                    <= 0
+                )
                 date = (
-                    False
-                    if total
-                    else line._get_supplier_replenishment_date_by_product(
+                    line._get_supplier_replenishment_date_by_product(
                         vendor_company, warehouses
                     ).get(product.id)
+                    if issue
+                    else False
                 )
                 res = {
                     "vendor_name": vendor_company.display_name,
                     "qty": total,
                     "date": fields.Date.to_string(date),
                 }
-            line.qty_supplier_issue = line.display_qty_supplier_widget and not total
+            line.qty_supplier_issue = issue
             line.qty_supplier_widget_data = res

@@ -21,7 +21,7 @@
                 <thead>
                     <tr>
                         <th>Supplier</th>
-                        <th t-if="row.qty">Quantity</th>
+                        <th t-if="!props.record.data.qty_supplier_issue">Quantity</th>
                         <th t-else="">Replenishment Date</th>
                     </tr>
                 </thead>
@@ -30,7 +30,10 @@
                         <td>
                             <span t-out="row.vendor_name" />
                         </td>
-                        <td t-if="row.qty" class="text-end">
+                        <td
+                            t-if="!props.record.data.qty_supplier_issue"
+                            class="text-end"
+                        >
                             <span t-out="qty" />
                         </td>
                         <td t-else="" class="text-end">

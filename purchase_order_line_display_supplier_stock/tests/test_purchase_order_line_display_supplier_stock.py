@@ -27,10 +27,11 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
                 "is_storable": True,
             }
         )
+        cls.supplier_stock = 30
         cls.env["stock.quant"]._update_available_quantity(
             cls.product,
             cls.vendor_warehouse.lot_stock_id,
-            30,
+            cls.supplier_stock,
         )
         cls.purchase_order = cls.env["purchase.order"].create(
             {
@@ -76,6 +77,14 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
             }
         )
 
+    def _set_supplier_stock(self, qty):
+        self.env["stock.quant"]._update_available_quantity(
+            self.product,
+            self.vendor_warehouse.lot_stock_id,
+            qty - self.supplier_stock,
+        )
+        self.line.invalidate_recordset()
+
     def test_supplier_stock_from_intercompany_supplier(self):
         self.assertTrue(self.line.display_qty_supplier_widget)
         self.assertFalse(self.line.qty_supplier_issue)
@@ -89,11 +98,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.assertEqual(30.0, line.qty_supplier_widget_data["qty"])
 
     def test_purchase_user_sees_supplier_replenishment_date(self):
-        self.env["stock.quant"]._update_available_quantity(
-            self.product,
-            self.vendor_warehouse.lot_stock_id,
-            quantity=-30,
-        )
+        self._set_supplier_stock(0)
         self._create_incoming_move("Incoming", "2026-09-01 08:00:00")._action_confirm()
         line = self.line.with_user(self.purchase_user)
         line.invalidate_recordset()
@@ -137,12 +142,18 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.assertFalse(self.line.display_qty_supplier_widget)
         self.assertFalse(self.line.qty_supplier_issue)
 
+    def test_issue_when_stock_is_zero(self):
+        self._set_supplier_stock(0)
+        self.assertTrue(self.line.display_qty_supplier_widget)
+        self.assertTrue(self.line.qty_supplier_issue)
+
+    def test_issue_when_stock_is_negative(self):
+        self._set_supplier_stock(-10)
+        self.assertTrue(self.line.qty_supplier_issue)
+        self.assertEqual(-10.0, self.line.qty_supplier_widget_data["qty"])
+
     def test_replenishment_date_shown_when_no_stock(self):
-        self.env["stock.quant"]._update_available_quantity(
-            self.product,
-            self.vendor_warehouse.lot_stock_id,
-            quantity=-30,
-        )
+        self._set_supplier_stock(0)
         move_late = self._create_incoming_move("R1", "2026-10-10 08:00:00")
         move_early = self._create_incoming_move("R2", "2026-09-01 08:00:00")
         (move_late | move_early).sudo()._action_confirm()
@@ -150,11 +161,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.assertEqual("2026-09-01", self.line.qty_supplier_widget_data["date"])
 
     def test_replenishment_date_in_user_timezone(self):
-        self.env["stock.quant"]._update_available_quantity(
-            self.product,
-            self.vendor_warehouse.lot_stock_id,
-            quantity=-30,
-        )
+        self._set_supplier_stock(0)
         move = self._create_incoming_move("Evening", "2026-09-01 20:00:00")
         move.sudo()._action_confirm()
         line = self.line.with_context(tz="Pacific/Auckland")
@@ -162,11 +169,7 @@ class TestPurchaseOrderLineDisplaySupplierStock(TransactionCase):
         self.assertEqual("2026-09-02", line.qty_supplier_widget_data["date"])
 
     def test_replenishment_date_ignores_unflagged_warehouses(self):
-        self.env["stock.quant"]._update_available_quantity(
-            self.product,
-            self.vendor_warehouse.lot_stock_id,
-            quantity=-30,
-        )
+        self._set_supplier_stock(0)
         hidden_warehouse = self.env["stock.warehouse"].create(
             {
                 "name": "Vendor hidden WH",
