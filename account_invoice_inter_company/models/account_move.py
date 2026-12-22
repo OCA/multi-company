@@ -112,9 +112,16 @@ class AccountMove(models.Model):
         self.ensure_one()
         dest_journal_type = self._get_destination_journal_type()
         # find the correct journal
-        dest_journal = self.env["account.journal"].search(
-            [("type", "=", dest_journal_type), ("company_id", "=", dest_company.id)],
-            limit=1,
+        dest_journal = (
+            self.env["account.journal"]
+            .with_company(dest_company)
+            .search(
+                [
+                    ("type", "=", dest_journal_type),
+                    ("company_id", "=", dest_company.id),
+                ],
+                limit=1,
+            )
         )
         if not dest_journal:
             raise UserError(
@@ -128,6 +135,7 @@ class AccountMove(models.Model):
                     "dest_company_id": dest_company.id,
                 }
             )
+        return dest_journal
 
     def _inter_company_create_invoice(self, dest_company):
         """create an invoice for the given company : it will copy
@@ -136,7 +144,13 @@ class AccountMove(models.Model):
         :rtype dest_company : res.company record
         """
         self.ensure_one()
-        self = self.with_context(check_move_validity=False)
+        dest_move_type = self._get_destination_invoice_type()
+        self = self.with_company(dest_company).with_context(
+            **clean_context(self.env.context),
+            check_move_validity=False,
+            default_move_type=dest_move_type,
+            default_company_id=dest_company.id,
+        )
         # check intercompany product
         self._check_intercompany_product(dest_company)
         # if an invoice has already been generated
@@ -198,7 +212,9 @@ class AccountMove(models.Model):
             dest_move_line_data.append(
                 src_line._prepare_account_move_line(dest_invoice, dest_company)
             )
-        self.env["account.move.line"].create(dest_move_line_data)
+        self.env["account.move.line"].with_company(dest_company).create(
+            dest_move_line_data
+        )
 
     def _get_destination_invoice_type(self):
         self.ensure_one()
@@ -226,11 +242,15 @@ class AccountMove(models.Model):
         :rtype dest_company : res.company record
         """
         self.ensure_one()
-        self = self.with_context(**clean_context(self.env.context))
+        self = self.with_company(dest_company).with_context(
+            **clean_context(self.env.context)
+        )
         # check if the journal is define in dest company
-        self._check_dest_journal(dest_company)
+        dest_journal = self._check_dest_journal(dest_company)
         vals = {
             "move_type": self._get_destination_invoice_type(),
+            "company_id": dest_company.id,
+            "journal_id": dest_journal.id,
             "partner_id": self.company_id.partner_id.id,
             "ref": self.name,
             "payment_reference": self.payment_reference,
