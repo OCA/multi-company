@@ -28,6 +28,7 @@ class StockPicking(models.Model):
         compute="_compute_has_counterpart",
         store=True,
         compute_sudo=True,
+        index=True,
         help="True if this picking has at least one intercompany counterpart "
         "(parent or child).",
     )
