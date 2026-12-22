@@ -402,7 +402,10 @@ creation.</li>
 the origin picking company-independent (<tt class="docutils literal">company_id</tt> set to empty)
 so they are reusable in the destination company without any
 duplication of traceability records. Such a lot is visible in
-<strong>every</strong> company, not only in the two concerned.</li>
+<strong>every</strong> company, not only in the two concerned. When another company
+already has a lot with the same name and product, the lot of the
+destination company is used (created if needed) and the origin lot is
+not shared.</li>
 </ul>
 <p><strong>Caution:</strong></p>
 <p>Returns are not synchronized: returning an origin picking or a

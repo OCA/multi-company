@@ -33,7 +33,9 @@ Additional options (per destination company):
   the origin picking company-independent (`company_id` set to empty) so
   they are reusable in the destination company without any duplication
   of traceability records. Such a lot is visible in **every** company,
-  not only in the two concerned.
+  not only in the two concerned. When another company already has a lot
+  with the same name and product, the lot of the destination company is
+  used (created if needed) and the origin lot is not shared.
 
 **Caution:**
 

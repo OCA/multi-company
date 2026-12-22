@@ -1247,3 +1247,41 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
             sorted(reception.move_ids.mapped("quantity")),
             [2.0, 5.0],
         )
+
+    def test_share_lot_name_used_in_destination_company(self):
+        self.company2.intercompany_share_lot = True
+        homonym = (
+            self.env["stock.lot"]
+            .sudo()
+            .create(
+                {
+                    "name": self.lot_serial.name,
+                    "product_id": self.product_serial.id,
+                    "company_id": self.company2.id,
+                }
+            )
+        )
+        picking = self._make_out_picking_with_lot(self.lot_serial, self.product_serial)
+        picking.action_confirm()
+        picking.button_validate()
+        self.assertEqual(self.lot_serial.sudo().company_id, self.company1)
+        self.assertEqual(
+            picking.intercompany_child_ids.sudo().move_line_ids.lot_id, homonym
+        )
+
+    def test_share_lot_name_used_in_third_company(self):
+        self.company2.intercompany_share_lot = True
+        company3 = self.env["res.company"].create({"name": "Company C"})
+        self.env["stock.lot"].sudo().create(
+            {
+                "name": self.lot_serial.name,
+                "product_id": self.product_serial.id,
+                "company_id": company3.id,
+            }
+        )
+        picking = self._make_out_picking_with_lot(self.lot_serial, self.product_serial)
+        picking.action_confirm()
+        picking.button_validate()
+        cp_lot = picking.intercompany_child_ids.sudo().move_line_ids.lot_id
+        self.assertEqual(cp_lot.name, self.lot_serial.name)
+        self.assertEqual(cp_lot.company_id, self.company2)

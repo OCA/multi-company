@@ -322,7 +322,7 @@ class StockPicking(models.Model):
             if sync_qty:
                 vals["quantity"] = origin_line.quantity
             if share_lot and origin_line.lot_id:
-                vals["lot_id"] = self._share_lot(origin_line.lot_id).id
+                vals["lot_id"] = self._share_lot(origin_line.lot_id, dest_company).id
             if vals:
                 cp_line.write(vals)
 
@@ -350,26 +350,44 @@ class StockPicking(models.Model):
                     "quantity": cp_line.quantity if sync_qty else 0.0,
                 }
                 if share_lot and cp_line.lot_id:
-                    vals["lot_id"] = self._share_lot(cp_line.lot_id).id
+                    vals["lot_id"] = self._share_lot(
+                        cp_line.lot_id, origin_move.company_id
+                    ).id
                 line_vals.append(Command.create(vals))
             origin_move.move_line_ids.unlink()
             origin_move.move_line_ids = line_vals
 
-    def _share_lot(self, lot):
-        """Make *lot* company-independent so it is visible across all companies.
+    def _share_lot(self, lot, company):
+        """Return the lot to use in *company* for *lot*.
 
-        Sets ``company_id`` to ``False`` on the lot (requires sudo).  The
-        PostgreSQL UNIQUE constraint on ``(name, product_id, company_id)``
-        treats NULL values as distinct, so a single shared lot with
-        ``company_id=False`` does not conflict with company-specific lots
-        having the same name and product.
-
-        Returns the lot record (unchanged reference, modified in place).
+        *lot* is made company-independent (``company_id`` emptied), so that it
+        is visible in every company. A lot without company cannot have the name
+        and product of another lot (``stock.lot._check_unique_lot``): when such
+        a lot exists, the lot of *company* with that name is used, created if
+        needed.
         """
         lot = lot.sudo()
-        if lot.company_id:
+        if not lot.company_id:
+            return lot
+        homonyms = lot.search(
+            [
+                ("product_id", "=", lot.product_id.id),
+                ("name", "=", lot.name),
+                ("id", "!=", lot.id),
+            ]
+        )
+        if not homonyms:
             lot.company_id = False
-        return lot
+            return lot
+        return homonyms.filtered(lambda homonym: homonym.company_id == company)[
+            :1
+        ] or lot.create(
+            {
+                "name": lot.name,
+                "product_id": lot.product_id.id,
+                "company_id": company.id,
+            }
+        )
 
     # -------------------------------------------------------------------------
     # Overrides of standard stock actions
