@@ -179,7 +179,9 @@ class StockPicking(models.Model):
                 intercompany_type.default_location_dest_id or warehouse.lot_stock_id
             )
         else:
-            location_src = warehouse.lot_stock_id
+            location_src = (
+                intercompany_type.default_location_src_id or warehouse.lot_stock_id
+            )
             location_dest = customer_location
 
         move_ids, move_line_ids = self._prepare_counterpart_move_vals(

@@ -843,6 +843,27 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         picking.action_cancel()
         self.assertFalse(picking._get_counterpart_company("in"))
 
+    def test_counterpart_out_uses_type_source_location(self):
+        shelf = self.env["stock.location"].create(
+            {
+                "name": "Shelf",
+                "location_id": self.stock_location2.id,
+                "company_id": self.company2.id,
+            }
+        )
+        self.picking_type_out_company2.default_location_src_id = shelf
+        self.company2.intercompany_picking_creation_mode = "out"
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_in_company1,
+            self.env.ref("stock.stock_location_suppliers"),
+            self.stock_location,
+        )
+        picking.action_confirm()
+        picking.action_create_counterpart()
+        self.assertEqual(picking.intercompany_child_ids.location_id, shelf)
+
     def test_counterpart_without_operation_type(self):
         self.company2.intercompany_picking_creation_mode = "in"
         self.company2.intercompany_in_type_id = False
