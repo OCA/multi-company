@@ -15,6 +15,11 @@ class StockMove(models.Model):
         help="Move in another company that originated this counterpart move.",
     )
 
+    def _prepare_merge_moves_distinct_fields(self):
+        return super()._prepare_merge_moves_distinct_fields() + [
+            "intercompany_origin_move_id"
+        ]
+
     def _search_picking_for_assignation_domain(self):
         """Exclude pickings that already have an intercompany counterpart
         so that new moves are not accidentally merged into a locked picking."""

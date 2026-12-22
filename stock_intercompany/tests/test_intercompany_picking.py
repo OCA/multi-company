@@ -1199,3 +1199,51 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         self.assertFalse(lot.company_id)
         self.assertEqual(reception.move_line_ids.lot_id, lot)
         self.assertEqual(sum(reception.move_line_ids.mapped("quantity")), 3.0)
+
+    def test_out_counterpart_keeps_one_move_per_origin_move(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        self.company2.intercompany_sync_qty_done = True
+        reception = (
+            self.env["stock.picking"]
+            .with_context(default_company_id=self.company1.id)
+            .create(
+                {
+                    "partner_id": self.company2.partner_id.id,
+                    "picking_type_id": self.picking_type_in_company1.id,
+                    "location_id": self.env.ref("stock.stock_location_suppliers").id,
+                    "location_dest_id": self.stock_location.id,
+                    "move_ids": [
+                        Command.create(
+                            {
+                                "name": self.product1.name,
+                                "product_id": self.product1.id,
+                                "product_uom_qty": qty,
+                                "product_uom": self.uom_unit.id,
+                                "price_unit": price,
+                                "company_id": self.company1.id,
+                                "location_id": self.env.ref(
+                                    "stock.stock_location_suppliers"
+                                ).id,
+                                "location_dest_id": self.stock_location.id,
+                            }
+                        )
+                        for qty, price in ((5.0, 10.0), (2.0, 20.0))
+                    ],
+                }
+            )
+        )
+        reception.action_confirm()
+        self.assertEqual(len(reception.move_ids), 2)
+        reception.action_create_counterpart()
+        delivery = reception.intercompany_child_ids.sudo()
+        self.assertEqual(len(delivery.move_ids), 2)
+        self.env["stock.quant"]._update_available_quantity(
+            self.product1, self.stock_location2, 7.0
+        )
+        delivery.action_assign()
+        delivery.move_ids.picked = True
+        self._validate_without_backorder(delivery)
+        self.assertEqual(
+            sorted(reception.move_ids.mapped("quantity")),
+            [2.0, 5.0],
+        )
