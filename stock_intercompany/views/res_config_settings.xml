@@ -37,7 +37,10 @@
                                 for="intercompany_in_type_id"
                                 class="col-lg-4 o_light_label"
                             />
-                            <field name="intercompany_in_type_id" />
+                            <field
+                                name="intercompany_in_type_id"
+                                domain="[('company_id', '=', company_id), ('code', '=', 'incoming')]"
+                            />
                         </div>
                         <div
                             class="content-group"
@@ -48,7 +51,10 @@
                                 for="intercompany_out_type_id"
                                 class="col-lg-4 o_light_label"
                             />
-                            <field name="intercompany_out_type_id" />
+                            <field
+                                name="intercompany_out_type_id"
+                                domain="[('company_id', '=', company_id), ('code', '=', 'outgoing')]"
+                            />
                         </div>
                         <div
                             class="content-group"
