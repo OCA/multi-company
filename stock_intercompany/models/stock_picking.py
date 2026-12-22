@@ -138,6 +138,15 @@ class StockPicking(models.Model):
             .search([("company_id", "=", company.id)], limit=1)
         )
         intercompany_type = intercompany_type or getattr(warehouse, f"{mode}_type_id")
+        if not intercompany_type:
+            raise UserError(
+                _(
+                    "No intercompany %(mode)s operation type is configured "
+                    "for %(company)s.",
+                    mode=mode,
+                    company=company.display_name,
+                )
+            )
 
         vals = self._prepare_counterpart_picking_vals(
             company, intercompany_type, warehouse, mode

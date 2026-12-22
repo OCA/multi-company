@@ -843,6 +843,23 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         picking.action_cancel()
         self.assertFalse(picking._get_counterpart_company("in"))
 
+    def test_counterpart_without_operation_type(self):
+        self.company2.intercompany_picking_creation_mode = "in"
+        self.company2.intercompany_in_type_id = False
+        self.env["stock.warehouse"].search(
+            [("company_id", "=", self.company2.id)]
+        ).active = False
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_out_company1,
+            self.stock_location,
+            self.env.ref("stock.stock_location_customers"),
+        )
+        picking.action_confirm()
+        with self.assertRaisesRegex(UserError, "No intercompany in operation type"):
+            picking.button_validate()
+
 
 class TestIntercompanySyncOptions(TestIntercompanyCommon):
     """Tests for the optional sync features: intercompany_sync_qty_done
