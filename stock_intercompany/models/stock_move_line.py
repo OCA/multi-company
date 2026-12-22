@@ -11,5 +11,6 @@ class StockMoveLine(models.Model):
     intercompany_origin_line_id = fields.Many2one(
         "stock.move.line",
         check_company=False,
+        copy=False,
         help="Move line in another company that originated this counterpart line.",
     )

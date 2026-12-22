@@ -860,6 +860,21 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         with self.assertRaisesRegex(UserError, "No intercompany in operation type"):
             picking.button_validate()
 
+    def test_counterpart_move_copy_drops_origin(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_in_company1,
+            self.env.ref("stock.stock_location_suppliers"),
+            self.stock_location,
+        )
+        picking.action_confirm()
+        picking.action_create_counterpart()
+        counterpart = picking.intercompany_child_ids.sudo()
+        self.assertFalse(counterpart.move_ids.copy().intercompany_origin_move_id)
+        self.assertFalse(counterpart.move_line_ids.copy().intercompany_origin_line_id)
+
 
 class TestIntercompanySyncOptions(TestIntercompanyCommon):
     """Tests for the optional sync features: intercompany_sync_qty_done
