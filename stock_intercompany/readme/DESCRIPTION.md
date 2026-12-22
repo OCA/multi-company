@@ -11,8 +11,8 @@ The available creation modes are:
 
 - **Reception Only** — create a reception in this company when a
   delivery is validated in another company.
-- **Delivery Only** — create a delivery in this company when a reception
-  is validated in another company. The counterpart is created on demand
+- **Delivery Only** — create a delivery in this company for a reception
+  awaited from it in another company. The counterpart is created on demand
   via the *Create Counterpart* button on the picking, or automatically
   via the *Create Delivery Counterpart Pickings* scheduled action.
 - **Create Both** — create both a reception and a delivery depending on
@@ -28,7 +28,8 @@ Additional options (per destination company):
 
 - **Sync Done Quantities** — copy the done quantities from the origin
   picking move lines to the counterpart move lines upon counterpart
-  creation.
+  creation (*Reception*). With *Delivery*, the quantities done on the
+  counterpart delivery are copied back to the awaited reception.
 - **Share Lots / Serial Numbers** — make lots and serial numbers used on
   the origin picking company-independent (`company_id` set to empty) so
   they are reusable in the destination company without any duplication

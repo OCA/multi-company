@@ -381,10 +381,11 @@ settings of that company.</p>
 <ul class="simple">
 <li><strong>Reception Only</strong> — create a reception in this company when a
 delivery is validated in another company.</li>
-<li><strong>Delivery Only</strong> — create a delivery in this company when a reception
-is validated in another company. The counterpart is created on demand
-via the <em>Create Counterpart</em> button on the picking, or automatically
-via the <em>Create Delivery Counterpart Pickings</em> scheduled action.</li>
+<li><strong>Delivery Only</strong> — create a delivery in this company for a reception
+awaited from it in another company. The counterpart is created on
+demand via the <em>Create Counterpart</em> button on the picking, or
+automatically via the <em>Create Delivery Counterpart Pickings</em> scheduled
+action.</li>
 <li><strong>Create Both</strong> — create both a reception and a delivery depending on
 the direction of the validated transfer.</li>
 <li><strong>(empty)</strong> — do not create any counterpart picking for this company
@@ -397,7 +398,8 @@ cancels its counterpart(s).</p>
 <ul class="simple">
 <li><strong>Sync Done Quantities</strong> — copy the done quantities from the origin
 picking move lines to the counterpart move lines upon counterpart
-creation.</li>
+creation (<em>Reception</em>). With <em>Delivery</em>, the quantities done on the
+counterpart delivery are copied back to the awaited reception.</li>
 <li><strong>Share Lots / Serial Numbers</strong> — make lots and serial numbers used on
 the origin picking company-independent (<tt class="docutils literal">company_id</tt> set to empty)
 so they are reusable in the destination company without any
