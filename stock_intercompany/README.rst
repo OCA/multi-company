@@ -130,24 +130,25 @@ Authors
 Contributors
 ------------
 
-- \`Akretion <https://www.akretion.com>\`:
+- `Akretion <https://www.akretion.com>`__:
 
   - Florian Mounier <florian.mounier@akretion.com>
   - Guillaume Masson <guillaume.masson@akretion.com>
+  - Clément Mombereau <clement.mombereau@akretion.com>
 
-- \`Camptocamp <https://www.camptocamp.com>\`:
+- `Camptocamp <https://www.camptocamp.com>`__:
 
   - Anna Janiszewska <anna.janiszewska@camptocamp.com>
   - Alexandre Fayolle <alexandre.fayolle@camptocamp.com>
   - Italo Lopes <italo.lopes@camptocamp.com>
   - Yannick Vaucher <yannick.vaucher@camptocamp.com>
 
-- \`Cetmix <https://cetmix.com>\`:
+- `Cetmix <https://cetmix.com>`__:
 
   - Ivan Sokolov
   - Angelina Anakievska
 
-- \`Heliconia Solutions Pvt. Ltd. <https://www.heliconia.io>\`:
+- `Heliconia Solutions Pvt. Ltd. <https://www.heliconia.io>`__:
 
   - Bhavesh Heliconia
 
