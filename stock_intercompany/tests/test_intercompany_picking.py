@@ -162,6 +162,15 @@ class TestIntercompanyCommon(BaseCommon):
         )
         return picking
 
+    def _get_counterpart(self, picking):
+        counterpart = (
+            self.env["stock.picking"]
+            .sudo()
+            .search([("intercompany_parent_id", "=", picking.id)])
+        )
+        self.assertEqual(len(counterpart), 1)
+        return counterpart
+
 
 class TestIntercompanyDelivery(TestIntercompanyCommon):
     def _assert_counterpart_locations(self, counterpart):
@@ -642,12 +651,7 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         picking.action_confirm()
         picking.button_validate()
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        self._get_counterpart(picking)
 
     def test_cancel_propagates_to_child(self):
         """Cancelling a picking with an intercompany child must also cancel
@@ -1015,6 +1019,17 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         )
         return picking
 
+    def _assert_counterpart_lines_linked(self, picking, counterpart):
+        self.assertEqual(
+            counterpart.move_line_ids.intercompany_origin_line_id,
+            picking.move_line_ids,
+        )
+        self.assertFalse(
+            counterpart.move_line_ids.filtered(
+                lambda line: not line.intercompany_origin_line_id
+            )
+        )
+
     def test_sync_qty_done_disabled(self):
         """Without intercompany_sync_qty_done, the counterpart move lines keep
         their own quantity (0 or whatever Odoo sets at confirmation)."""
@@ -1031,22 +1046,16 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         picking.action_confirm()
         picking.button_validate()
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        counterpart = self._get_counterpart(picking)
+        self._assert_counterpart_lines_linked(picking, counterpart)
         # Quantities on counterpart move lines must not be copied from origin.
         for cp_line in counterpart.move_line_ids:
-            origin_line = cp_line.intercompany_origin_line_id
-            if origin_line:
-                self.assertNotEqual(
-                    cp_line.quantity,
-                    origin_line.quantity,
-                    "quantity must NOT be synced when intercompany_sync_qty_done "
-                    "is False.",
-                )
+            self.assertNotEqual(
+                cp_line.quantity,
+                cp_line.intercompany_origin_line_id.quantity,
+                "quantity must NOT be synced when intercompany_sync_qty_done "
+                "is False.",
+            )
 
     def test_sync_qty_done_enabled(self):
         """With intercompany_sync_qty_done enabled, done quantities from the
@@ -1064,26 +1073,22 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         picking.action_confirm()
         picking.button_validate()
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        counterpart = self._get_counterpart(picking)
+        self._assert_counterpart_lines_linked(picking, counterpart)
         for cp_line in counterpart.move_line_ids:
-            origin_line = cp_line.intercompany_origin_line_id
-            if origin_line:
-                self.assertEqual(
-                    cp_line.quantity,
-                    origin_line.quantity,
-                    "quantity must match origin when intercompany_sync_qty_done "
-                    "is True.",
-                )
+            self.assertEqual(
+                cp_line.quantity,
+                cp_line.intercompany_origin_line_id.quantity,
+                "quantity must match origin when intercompany_sync_qty_done "
+                "is True.",
+            )
 
     def test_share_lot_disabled(self):
         """Without intercompany_share_lot, the lot keeps its company_id and
-        is not shared; the counterpart move lines have no lot assigned."""
+        is not shared; the counterpart move lines have no lot assigned, even
+        when intercompany_sync_qty_done writes them."""
         self.company2.intercompany_share_lot = False
+        self.company2.intercompany_sync_qty_done = True
         self.lot_serial.sudo().company_id = self.company1
 
         picking = self._make_out_picking_with_lot(self.lot_serial, self.product_serial)
@@ -1093,12 +1098,8 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         # Lot must still belong to company1.
         self.assertEqual(self.lot_serial.sudo().company_id, self.company1)
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        counterpart = self._get_counterpart(picking)
+        self._assert_counterpart_lines_linked(picking, counterpart)
         for cp_line in counterpart.move_line_ids:
             self.assertNotEqual(
                 cp_line.lot_id,
@@ -1124,12 +1125,7 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
             "Lot must have company_id=False after share_lot.",
         )
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        counterpart = self._get_counterpart(picking)
         cp_lines_with_lot = counterpart.move_line_ids.filtered("lot_id")
         self.assertEqual(len(cp_lines_with_lot), 1)
         self.assertEqual(
@@ -1151,12 +1147,7 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
 
         self.assertFalse(self.lot_tracked.sudo().company_id)
 
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
-        self.assertEqual(len(counterpart), 1)
+        counterpart = self._get_counterpart(picking)
         cp_lines_with_lot = counterpart.move_line_ids.filtered("lot_id")
         self.assertTrue(cp_lines_with_lot)
         for cp_line in cp_lines_with_lot:
@@ -1172,11 +1163,7 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         picking.button_validate()
 
         self.assertFalse(self.lot_serial.sudo().company_id)
-        counterpart = (
-            self.env["stock.picking"]
-            .sudo()
-            .search([("intercompany_parent_id", "=", picking.id)])
-        )
+        counterpart = self._get_counterpart(picking)
         cp_lines_with_lot = counterpart.move_line_ids.filtered("lot_id")
         self.assertEqual(len(cp_lines_with_lot), 1)
         self.assertEqual(cp_lines_with_lot.lot_id, self.lot_serial)
