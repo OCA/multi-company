@@ -385,7 +385,10 @@ delivery is validated in another company.</li>
 awaited from it in another company. The counterpart is created on
 demand via the <em>Create Counterpart</em> button on the picking, or
 automatically via the <em>Create Delivery Counterpart Pickings</em> scheduled
-action.</li>
+action. When the delivery is done with a backorder, the reception is
+split the same way: it keeps the delivered quantities, and its
+backorder, holding the rest, becomes the origin of the delivery
+backorder.</li>
 <li><strong>Create Both</strong> — create both a reception and a delivery depending on
 the direction of the validated transfer.</li>
 <li><strong>(empty)</strong> — do not create any counterpart picking for this company

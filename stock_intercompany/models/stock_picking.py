@@ -5,6 +5,7 @@
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError
+from odoo.tools import float_compare
 
 
 class StockPicking(models.Model):
@@ -327,6 +328,55 @@ class StockPicking(models.Model):
             if vals:
                 cp_line.write(vals)
 
+    def _split_for_counterpart_backorder(self, counterpart_picking):
+        counterpart_backorders = counterpart_picking.backorder_ids.filtered(
+            lambda backorder: not backorder.intercompany_parent_id
+            and backorder.state not in ("done", "cancel")
+        )
+        cp_moves_by_origin = {
+            origin_move: cp_moves
+            for origin_move, cp_moves in counterpart_backorders.move_ids.grouped(
+                "intercompany_origin_move_id"
+            ).items()
+            if origin_move.picking_id == self
+            and origin_move.state not in ("draft", "done", "cancel")
+        }
+        if not cp_moves_by_origin:
+            return
+        backorder_move_by_origin = {}
+        split_origin_moves = self.env["stock.move"]
+        split_vals = []
+        for origin_move, cp_moves in cp_moves_by_origin.items():
+            qty = sum(cp_moves.mapped("product_qty"))
+            if (
+                float_compare(
+                    qty,
+                    origin_move.product_qty,
+                    precision_rounding=origin_move.product_id.uom_id.rounding,
+                )
+                >= 0
+            ):
+                backorder_move_by_origin[origin_move] = origin_move
+                continue
+            split_vals += origin_move._split(qty)
+            split_origin_moves |= origin_move
+        split_moves = self.env["stock.move"].create(split_vals)
+        backorder_move_by_origin.update(
+            zip(split_origin_moves, split_moves, strict=False)
+        )
+        split_moves.with_context(
+            bypass_entire_pack=True, bypass_procurement_creation=True
+        )._action_confirm(merge=False)
+        split_origin_moves._reserve_demand_only()
+        backorder = self._create_backorder(
+            backorder_moves=self.env["stock.move"].concat(
+                *backorder_move_by_origin.values()
+            )
+        )
+        for origin_move, cp_moves in cp_moves_by_origin.items():
+            cp_moves.intercompany_origin_move_id = backorder_move_by_origin[origin_move]
+        counterpart_backorders.intercompany_parent_id = backorder
+
     def _sync_from_done_counterpart_picking(self, counterpart_picking):
         dest_company = counterpart_picking.sudo().company_id
         sync_qty = dest_company.intercompany_sync_qty_done
@@ -401,6 +451,7 @@ class StockPicking(models.Model):
         for picking in self.sudo().filtered("intercompany_parent_id"):
             origin = picking.intercompany_parent_id
             if origin.state not in ("done", "cancel"):
+                origin._split_for_counterpart_backorder(picking)
                 origin._sync_from_done_counterpart_picking(picking)
         return res
 

@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
 from odoo import fields, models
+from odoo.tools import float_compare
 
 
 class StockMove(models.Model):
@@ -19,6 +20,25 @@ class StockMove(models.Model):
         return super()._prepare_merge_moves_distinct_fields() + [
             "intercompany_origin_move_id"
         ]
+
+    def _prepare_move_split_vals(self, qty):
+        vals = super()._prepare_move_split_vals(qty)
+        origin_picking = self.picking_id.sudo().intercompany_parent_id
+        if origin_picking and origin_picking.state not in ("done", "cancel"):
+            vals["intercompany_origin_move_id"] = self.intercompany_origin_move_id.id
+        return vals
+
+    def _reserve_demand_only(self):
+        over_reserved = self.filtered(
+            lambda move: float_compare(
+                move.quantity,
+                move.product_uom_qty,
+                precision_rounding=move.product_uom.rounding,
+            )
+            > 0
+        )
+        over_reserved._do_unreserve()
+        over_reserved._action_assign()
 
     def _search_picking_for_assignation_domain(self):
         """Exclude pickings that already have an intercompany counterpart
