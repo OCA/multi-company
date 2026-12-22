@@ -5,8 +5,8 @@
 from unittest import mock
 
 from odoo import Command
-from odoo.exceptions import UserError
-from odoo.tests import Form, tagged
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import Form, new_test_user, tagged
 from odoo.tests.common import RecordCapturer
 
 from odoo.addons.base.tests.common import BaseCommon
@@ -456,6 +456,27 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
 
         self.assertFalse(picking.can_create_out_counterpart)
         picking.action_create_counterpart()
+        self.assertFalse(picking.intercompany_child_ids)
+
+    def test_picking_creation_out_refused_to_stock_user(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        stock_user = new_test_user(
+            self.env,
+            login="stock_user",
+            groups="stock.group_stock_user",
+            company_id=self.company1.id,
+            company_ids=[Command.set((self.company1 | self.company2).ids)],
+        )
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_in_company1,
+            self.env.ref("stock.stock_location_suppliers"),
+            self.stock_location,
+        )
+        picking.action_confirm()
+        with self.assertRaises(AccessError):
+            picking.with_user(stock_user).action_create_counterpart()
         self.assertFalse(picking.intercompany_child_ids)
 
     def test_picking_creation_in_wrong_mode(self):

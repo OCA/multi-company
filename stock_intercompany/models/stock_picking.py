@@ -4,7 +4,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class StockPicking(models.Model):
@@ -411,6 +411,10 @@ class StockPicking(models.Model):
         reception pickings whose partner is an inter-company partner configured
         with 'Delivery Only' or 'Create Both' mode.
         """
+        if not self.env.user.has_group("stock.group_stock_manager"):
+            raise AccessError(
+                _("Only inventory administrators can create counterpart pickings.")
+            )
         self._create_counterpart_pickings("out")
         return True
 
