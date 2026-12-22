@@ -46,6 +46,7 @@ class StockPicking(models.Model):
             )
 
     @api.depends(
+        "state",
         "company_id",
         "partner_id",
         "location_id",
@@ -74,7 +75,7 @@ class StockPicking(models.Model):
         if mode not in ("in", "out"):
             raise ValueError(f"Invalid mode: {mode}")
 
-        if self.state == "cancel":
+        if self.state == "cancel" or (mode == "out" and self.state == "done"):
             return False
         # Skip if already linked to avoid loops and duplicates.
         if self.has_counterpart:

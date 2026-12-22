@@ -394,7 +394,7 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         self.assertEqual(backorder.intercompany_child_ids.move_ids.product_uom_qty, 3.0)
 
     def test_picking_creation_out(self):
-        """In mode 'out', validating a reception from company2 and clicking
+        """In mode 'out', confirming a reception from company2 and clicking
         'Create Counterpart' must create one delivery in company2."""
         self.company2.intercompany_picking_creation_mode = "out"
         self.assertEqual(
@@ -439,6 +439,24 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
             self.env.ref("stock.stock_location_customers"),
         )
         self._assert_counterpart_locations(counterpart)
+
+    def test_picking_creation_out_done_reception(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_in_company1,
+            self.env.ref("stock.stock_location_suppliers"),
+            self.stock_location,
+        )
+        picking.action_confirm()
+        self.assertTrue(picking.can_create_out_counterpart)
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+
+        self.assertFalse(picking.can_create_out_counterpart)
+        picking.action_create_counterpart()
+        self.assertFalse(picking.intercompany_child_ids)
 
     def test_picking_creation_in_wrong_mode(self):
         """In mode 'out', a delivery must not trigger a receipt counterpart."""
