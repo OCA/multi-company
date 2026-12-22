@@ -61,10 +61,14 @@ Additional options (per destination company):
   creation.
 - **Share Lots / Serial Numbers** — make lots and serial numbers used on
   the origin picking company-independent (``company_id`` set to empty)
-  so they are immediately visible and reusable in the destination
-  company without any duplication of traceability records.
+  so they are reusable in the destination company without any
+  duplication of traceability records. Such a lot is visible in
+  **every** company, not only in the two concerned.
 
 **Caution:**
+
+Returns are not synchronized: returning an origin picking or a
+counterpart creates no return in the other company.
 
 Package (colisage) synchronisation across companies is not handled by
 this module. Moving packages between companies was using destructive

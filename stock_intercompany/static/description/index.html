@@ -400,10 +400,13 @@ picking move lines to the counterpart move lines upon counterpart
 creation.</li>
 <li><strong>Share Lots / Serial Numbers</strong> — make lots and serial numbers used on
 the origin picking company-independent (<tt class="docutils literal">company_id</tt> set to empty)
-so they are immediately visible and reusable in the destination
-company without any duplication of traceability records.</li>
+so they are reusable in the destination company without any
+duplication of traceability records. Such a lot is visible in
+<strong>every</strong> company, not only in the two concerned.</li>
 </ul>
 <p><strong>Caution:</strong></p>
+<p>Returns are not synchronized: returning an origin picking or a
+counterpart creates no return in the other company.</p>
 <p>Package (colisage) synchronisation across companies is not handled by
 this module. Moving packages between companies was using destructive
 operations on the source side in the original

@@ -48,6 +48,6 @@ class ResCompany(models.Model):
         string="Share Lots / Serial Numbers",
         help="When enabled, lots and serial numbers used on the origin picking "
         "are made company-independent (company_id removed) so they are "
-        "automatically visible and reusable in the destination company.\n"
+        "reusable in the destination company, and visible in every company.\n"
         "This avoids duplicating traceability records across companies.",
     )
