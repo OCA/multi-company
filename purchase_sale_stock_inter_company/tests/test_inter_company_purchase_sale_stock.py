@@ -823,8 +823,6 @@ class TestPurchaseSaleStockInterCompany(TestPurchaseSaleStockInterCompanyCommon)
         self.assertEqual(self.serial_3, so_return2_lots)
 
     def test_return_after_partial_delivery(self):
-        """A return of a partially delivered order must be synchronized on the
-        purchase return picking, not on the receipt backorder."""
         self.product.type = "consu"
         self.company_a.sync_picking = True
         sale = self._approve_po()

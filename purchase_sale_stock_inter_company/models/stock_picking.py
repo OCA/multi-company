@@ -277,8 +277,7 @@ class StockPicking(models.Model):
 
         Intercompany kit moves need special handling because the sale and
         purchase sides have different move structures. Return the sale moves
-        handled, skipped by the generic synchronization. Overridden in
-        `purchase_sale_stock_inter_company_mrp`.
+        handled, skipped by the generic synchronization.
         """
         return self.env["stock.move"]
 

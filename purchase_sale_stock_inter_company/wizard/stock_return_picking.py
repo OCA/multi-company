@@ -27,11 +27,6 @@ class ReturnPicking(models.TransientModel):
         )
 
     def _create_intercompany_return_wizard(self, sale_return_picking):
-        """Create the counterpart purchase return wizard.
-
-        ``sale_return_picking`` is not used here, but it is passed for the
-        overrides (e.g. purchase_sale_stock_inter_company_mrp) that need it.
-        """
         purchase_return_wizard = self._new_intercompany_return_wizard()
         # stock_picking_return_lot compatibility
         if "lot_id" in purchase_return_wizard.product_return_moves._fields:
