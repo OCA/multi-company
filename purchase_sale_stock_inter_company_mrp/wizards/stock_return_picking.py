@@ -5,6 +5,8 @@ from collections import defaultdict
 
 from odoo import Command, models
 
+from ..models.stock_move import KIT_QUANTITIES_FILTERS
+
 
 class ReturnPickingLine(models.TransientModel):
     _inherit = "stock.return.picking.line"
@@ -88,20 +90,8 @@ class ReturnPicking(models.TransientModel):
         for sale_line, sale_return_moves in sale_return_picking.move_ids.grouped(
             "sale_line_id"
         ).items():
-            if not sale_line:
-                continue
             purchase_line = sale_line.auto_purchase_line_id
-            receipt_line_moves = receipt_moves.filtered(
-                lambda m, pl=purchase_line: m.purchase_line_id == pl
-            )
-            purchase_line_moves = purchase_line.sudo().move_ids
-            product = sale_line.product_id
-            sale_bom = sale_line.move_ids._get_intercompany_kit_bom(
-                product, sale_line.company_id
-            )
-            purchase_bom = purchase_line_moves._get_intercompany_kit_bom(
-                product, purchase_line_moves.company_id
-            )
+            sale_bom, purchase_bom = sale_line._get_intercompany_kit_boms()
             if not sale_bom and not purchase_bom:
                 # Plain product, not related to a kit: keep the returned
                 # quantity as is.
@@ -109,15 +99,15 @@ class ReturnPicking(models.TransientModel):
                     sale_return_moves.mapped("product_qty")
                 )
                 continue
-            (sale_return_moves | receipt_line_moves)._check_intercompany_kit_tracking()
-            kit_qty_returned = sale_return_moves._get_intercompany_kit_qty_returned(
-                sale_line, sale_bom
+            receipt_line_moves = receipt_moves.filtered(
+                lambda m, pl=purchase_line: m.purchase_line_id == pl
             )
-            if not purchase_bom:
-                return_qty[(purchase_line, no_bom_line)] += kit_qty_returned
-                continue
-            for bom_line, qty in purchase_bom._explode_intercompany_kit(
-                product, kit_qty_returned
+            (sale_return_moves | receipt_line_moves)._check_intercompany_kit_tracking()
+            for bom_line, qty in sale_line._explode_intercompany_kit_qty(
+                purchase_bom,
+                sale_return_moves._get_intercompany_kit_qty(
+                    sale_line, sale_bom, KIT_QUANTITIES_FILTERS
+                ),
             ).items():
                 return_qty[(purchase_line, bom_line)] += qty
         return return_qty

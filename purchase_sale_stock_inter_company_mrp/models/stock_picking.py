@@ -3,6 +3,8 @@
 
 from odoo import models
 
+from .stock_move import DELIVERED_QUANTITIES_FILTERS
+
 
 class StockPicking(models.Model):
     _inherit = "stock.picking"
@@ -41,28 +43,20 @@ class StockPicking(models.Model):
             )
             if not purchase_moves:
                 continue
-            purchase_line = sale_line.auto_purchase_line_id
-            product = sale_line.product_id
-            sale_bom = sale_line.move_ids._get_intercompany_kit_bom(
-                product, sale_line.company_id
-            )
-            purchase_bom = purchase_line.move_ids._get_intercompany_kit_bom(
-                product, purchase.company_id
-            )
+            sale_bom, purchase_bom = sale_line._get_intercompany_kit_boms()
             if not sale_bom and not purchase_bom:
                 continue
             (sale_moves | purchase_moves)._check_intercompany_kit_tracking()
-            kit_qty_delivered = sale_line.move_ids._get_intercompany_kit_qty_delivered(
-                sale_line, sale_bom
+            done_moves = sale_line.move_ids.filtered(
+                lambda m: m.state == "done" and not m.scrapped
             )
-            if purchase_bom:
-                qty_delivered_by_bom_line = purchase_bom._explode_intercompany_kit(
-                    product, kit_qty_delivered
-                )
-            else:
-                qty_delivered_by_bom_line = {
-                    self.env["mrp.bom.line"]: kit_qty_delivered
-                }
+            qty_delivered_by_bom_line = sale_line._explode_intercompany_kit_qty(
+                purchase_bom,
+                done_moves._get_intercompany_kit_qty(
+                    sale_line, sale_bom, DELIVERED_QUANTITIES_FILTERS
+                ),
+            )
+            purchase_line = sale_line.auto_purchase_line_id
             qty_received_by_bom_line = (
                 purchase_line.move_ids._get_intercompany_qty_received_by_bom_line()
             )

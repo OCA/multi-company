@@ -46,31 +46,17 @@ class StockMove(models.Model):
         )
         return bom
 
-    def _get_intercompany_kit_qty_delivered(self, sale_line, sale_bom):
-        done_moves = self.filtered(lambda m: m.state == "done" and not m.scrapped)
+    def _get_intercompany_kit_qty(self, sale_line, sale_bom, filters):
         if not sale_bom:
-            return done_moves._get_intercompany_net_qty(DELIVERED_QUANTITIES_FILTERS)
+            return self._get_intercompany_net_qty(filters)
         kit_qty_sold = sale_line.product_uom._compute_quantity(
             sale_line.product_uom_qty, sale_bom.product_uom_id
         )
-        kit_qty_delivered = done_moves._compute_kit_quantities(
-            sale_line.product_id, kit_qty_sold, sale_bom, DELIVERED_QUANTITIES_FILTERS
+        kit_qty = self._compute_kit_quantities(
+            sale_line.product_id, kit_qty_sold, sale_bom, filters
         )
         return sale_bom.product_uom_id._compute_quantity(
-            kit_qty_delivered, sale_line.product_id.uom_id
-        )
-
-    def _get_intercompany_kit_qty_returned(self, sale_line, sale_bom):
-        if not sale_bom:
-            return sum(self.mapped("product_qty"))
-        kit_qty_sold = sale_line.product_uom._compute_quantity(
-            sale_line.product_uom_qty, sale_bom.product_uom_id
-        )
-        kit_qty_returned = self._compute_kit_quantities(
-            sale_line.product_id, kit_qty_sold, sale_bom, KIT_QUANTITIES_FILTERS
-        )
-        return sale_bom.product_uom_id._compute_quantity(
-            kit_qty_returned, sale_line.product_id.uom_id
+            kit_qty, sale_line.product_id.uom_id
         )
 
     def _get_intercompany_qty_received_by_bom_line(self):
