@@ -6,6 +6,24 @@ from collections import defaultdict
 from odoo import Command, models
 
 
+class ReturnPickingLine(models.TransientModel):
+    _inherit = "stock.return.picking.line"
+
+    def _set_intercompany_return_qty(self, qty):
+        for line in self:
+            move = line.move_id
+            returnable_qty = move.product_uom._compute_quantity(
+                move.quantity, move.product_id.uom_id
+            ) - sum(
+                move.returned_move_ids.filtered(lambda m: m.state != "cancel").mapped(
+                    "product_qty"
+                )
+            )
+            line_qty = qty if line == self[-1] else min(qty, returnable_qty)
+            line.quantity = line_qty
+            qty -= line_qty
+
+
 class ReturnPicking(models.TransientModel):
     _inherit = "stock.return.picking"
 
@@ -35,11 +53,10 @@ class ReturnPicking(models.TransientModel):
         return_wizard.product_return_moves = [
             Command.unlink(prm.id) for prm in exclude_moves
         ]
-        for po_return_line in return_wizard.product_return_moves:
-            move = po_return_line.move_id
-            po_return_line.quantity = return_qty[
-                (move.purchase_line_id, move.bom_line_id)
-            ]
+        for key, po_return_lines in return_wizard.product_return_moves.grouped(
+            lambda line: (line.move_id.purchase_line_id, line.move_id.bom_line_id)
+        ).items():
+            po_return_lines._set_intercompany_return_qty(return_qty[key])
         return return_wizard
 
     def _is_intercompany_kit_return(self, so_return_picking, receipt_moves):
