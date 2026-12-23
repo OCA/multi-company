@@ -12,6 +12,8 @@ class ReturnPicking(models.TransientModel):
             purchase_return_wizard = self._create_intercompany_return_wizard(
                 new_picking
             )
+            if not any(purchase_return_wizard.product_return_moves.mapped("quantity")):
+                return new_picking
             purchase_return_picking = purchase_return_wizard.with_context(
                 skip_create_returns=True
             )._create_return()

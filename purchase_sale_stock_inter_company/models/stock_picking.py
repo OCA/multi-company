@@ -89,6 +89,8 @@ class StockPicking(models.Model):
             purchase_company = purchase.company_id
             intercompany_user = purchase_company.intercompany_sale_user_id
             self._link_intercompany_pickings(purchase)
+            if self.return_id and not self.intercompany_picking_id:
+                return
             purchase_picking = self.intercompany_picking_id.with_user(
                 intercompany_user
             ).with_company(purchase_company)
