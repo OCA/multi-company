@@ -315,6 +315,46 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
 
         self.assertFalse(picking.has_counterpart)
 
+    def test_picking_creation_own_company_partner(self):
+        self.company1.intercompany_picking_creation_mode = "both"
+        picking = self._make_picking(
+            self.company1,
+            self.company1.partner_id,
+            self.picking_type_out_company1,
+            self.stock_location,
+            self.env.ref("stock.stock_location_customers"),
+        )
+        picking.action_confirm()
+        picking.button_validate()
+        self.assertFalse(picking.intercompany_child_ids)
+
+    def test_create_counterpart_picking_without_company(self):
+        picking = self._make_picking(
+            self.company1,
+            self.env["res.partner"].create({"name": "External Partner"}),
+            self.picking_type_out_company1,
+            self.stock_location,
+            self.env.ref("stock.stock_location_customers"),
+        )
+        picking.action_confirm()
+        self.assertEqual(
+            picking._create_counterpart_picking("in"), self.env["stock.picking"]
+        )
+
+    def test_create_counterpart_pickings_returns_pairs(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_in_company1,
+            self.env.ref("stock.stock_location_suppliers"),
+            self.stock_location,
+        )
+        picking.action_confirm()
+        pairs = picking._create_counterpart_pickings("out")
+        self.assertTrue(picking.intercompany_child_ids)
+        self.assertEqual(pairs, [(picking, picking.intercompany_child_ids)])
+
     def test_picking_creation_in(self):
         """Validating a delivery toward company2 must create one receipt
         in company2 (mode 'in')."""
@@ -425,7 +465,7 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         )
         picking.action_confirm()
         self.assertTrue(picking.can_create_out_counterpart)
-        picking.action_create_counterpart()
+        self.assertTrue(picking.action_create_counterpart())
         self.assertFalse(picking.can_create_out_counterpart)
 
         self.assertTrue(picking.is_locked)
@@ -701,7 +741,7 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         counterpart.button_validate()
         self.assertEqual(counterpart.state, "done")
 
-        with self.assertRaises(UserError):
+        with self.assertRaisesRegex(UserError, "intercompany counterpart"):
             picking.action_cancel()
         self.assertNotEqual(picking.state, "cancel")
 
@@ -923,6 +963,97 @@ class TestIntercompanyDelivery(TestIntercompanyCommon):
         picking.action_confirm()
         with self.assertRaisesRegex(UserError, "No intercompany in operation type"):
             picking.button_validate()
+
+    def test_finalize_skips_counterpart_line_without_origin(self):
+        self.company2.intercompany_picking_creation_mode = "in"
+        self.company2.intercompany_sync_qty_done = True
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_out_company1,
+            self.stock_location,
+            self.env.ref("stock.stock_location_customers"),
+        )
+        picking.action_confirm()
+        picking.button_validate()
+        reception = picking.intercompany_child_ids.sudo()
+        extra_line = self.env["stock.move.line"].create(
+            {
+                "location_id": reception.location_id.id,
+                "location_dest_id": reception.location_dest_id.id,
+                "product_id": self.product2.id,
+                "product_uom_id": self.uom_unit.id,
+                "quantity": 7.0,
+                "picking_id": reception.id,
+            }
+        )
+        picking._finalize_counterpart_picking(reception)
+        self.assertEqual(extra_line.quantity, 7.0)
+        self.assertEqual(
+            (reception.move_line_ids - extra_line).quantity,
+            picking.move_line_ids.quantity,
+        )
+
+    def test_counterpart_type_from_warehouse(self):
+        self.company2.intercompany_picking_creation_mode = "in"
+        self.company2.intercompany_in_type_id = False
+        warehouse = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.company2.id)]
+        )
+        self.assertEqual(len(warehouse), 1)
+        picking = self._make_picking(
+            self.company1,
+            self.company2.partner_id,
+            self.picking_type_out_company1,
+            self.stock_location,
+            self.env.ref("stock.stock_location_customers"),
+        )
+        picking.action_confirm()
+        picking.button_validate()
+        self.assertEqual(
+            picking.intercompany_child_ids.picking_type_id, warehouse.in_type_id
+        )
+
+    def test_counterpart_in_backorder_drops_origin(self):
+        self.company2.intercompany_picking_creation_mode = "in"
+        customers = self.env.ref("stock.stock_location_customers")
+        picking = (
+            self.env["stock.picking"]
+            .with_context(default_company_id=self.company1.id)
+            .create(
+                {
+                    "partner_id": self.company2.partner_id.id,
+                    "picking_type_id": self.picking_type_out_company1.id,
+                    "location_id": self.stock_location.id,
+                    "location_dest_id": customers.id,
+                    "move_ids": [
+                        Command.create(
+                            {
+                                "name": self.product1.name,
+                                "product_id": self.product1.id,
+                                "product_uom_qty": 5.0,
+                                "product_uom": self.uom_unit.id,
+                                "company_id": self.company1.id,
+                                "location_id": self.stock_location.id,
+                                "location_dest_id": customers.id,
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        picking.action_confirm()
+        picking.move_ids.quantity = 5.0
+        picking.button_validate()
+        reception = picking.intercompany_child_ids.sudo()
+        self.assertEqual(
+            reception.move_ids.intercompany_origin_move_id, picking.move_ids
+        )
+        self.assertEqual(reception.move_ids.product_uom_qty, 5.0)
+        reception.move_ids.quantity = 2.0
+        Form.from_action(self.env, reception.button_validate()).save().process()
+        self.assertEqual(reception.backorder_ids.move_ids.product_uom_qty, 3.0)
+        self.assertFalse(reception.backorder_ids.move_ids.intercompany_origin_move_id)
 
     def test_counterpart_move_copy_drops_origin(self):
         self.company2.intercompany_picking_creation_mode = "out"
@@ -1208,7 +1339,62 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         self.company2.intercompany_sync_qty_done = True
         self.company2.intercompany_share_lot = True
         reception, delivery = self._make_out_counterpart(self.product_lot, 3.0)
-        lot = (
+        lot = self._make_company2_lot()
+        delivery.move_line_ids.write({"lot_id": lot.id, "quantity": 3.0})
+        self._validate_without_backorder(delivery)
+        self.assertEqual(delivery.state, "done")
+        self.assertFalse(lot.company_id)
+        self.assertEqual(reception.move_line_ids.lot_id, lot)
+        self.assertEqual(sum(reception.move_line_ids.mapped("quantity")), 3.0)
+
+    def test_out_counterpart_done_shares_lot_without_sync_qty(self):
+        self.company2.intercompany_sync_qty_done = False
+        self.company2.intercompany_share_lot = True
+        reception, delivery = self._make_out_counterpart(self.product_lot, 3.0)
+        lot = self._make_company2_lot()
+        delivery.move_line_ids.write({"lot_id": lot.id, "quantity": 3.0})
+        self._validate_without_backorder(delivery)
+        self.assertFalse(lot.company_id)
+        self.assertEqual(reception.move_line_ids.lot_id, lot)
+
+    def test_out_counterpart_done_keeps_untracked_without_sync_qty(self):
+        self.company2.intercompany_sync_qty_done = False
+        self.company2.intercompany_share_lot = True
+        reception, delivery = self._make_out_counterpart(self.product1, 5.0)
+        delivery.move_line_ids.quantity = 3.0
+        self._validate_without_backorder(delivery)
+        self.assertEqual(delivery.state, "done")
+        self.assertEqual(sum(reception.move_line_ids.mapped("quantity")), 5.0)
+
+    def test_out_counterpart_done_does_not_share_lot_back(self):
+        self.company2.intercompany_sync_qty_done = True
+        self.company2.intercompany_share_lot = False
+        reception, delivery = self._make_out_counterpart(self.product_lot, 3.0)
+        lot = self._make_company2_lot()
+        delivery.move_line_ids.write({"lot_id": lot.id, "quantity": 3.0})
+        self._validate_without_backorder(delivery)
+        self.assertEqual(lot.company_id, self.company2)
+        self.assertEqual(sum(reception.move_line_ids.mapped("quantity")), 3.0)
+        self.assertFalse(reception.move_line_ids.lot_id)
+
+    def test_out_counterpart_done_skips_cancelled_origin_move(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_assigned_out_counterpart(
+            {self.product1: 5.0, self.product2: 5.0}
+        )
+        delivery.move_ids.picked = True
+        cancelled = reception.move_ids.filtered(
+            lambda move: move.product_id == self.product2
+        )
+        cancelled._action_cancel()
+        self.assertEqual(cancelled.state, "cancel")
+        self._validate_without_backorder(delivery)
+        self.assertEqual(delivery.state, "done")
+        self.assertFalse(cancelled.move_line_ids)
+        self.assertEqual((reception.move_ids - cancelled).quantity, 5.0)
+
+    def _make_company2_lot(self):
+        return (
             self.env["stock.lot"]
             .sudo()
             .create(
@@ -1219,12 +1405,6 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
                 }
             )
         )
-        delivery.move_line_ids.write({"lot_id": lot.id, "quantity": 3.0})
-        self._validate_without_backorder(delivery)
-        self.assertEqual(delivery.state, "done")
-        self.assertFalse(lot.company_id)
-        self.assertEqual(reception.move_line_ids.lot_id, lot)
-        self.assertEqual(sum(reception.move_line_ids.mapped("quantity")), 3.0)
 
     def test_out_counterpart_keeps_one_move_per_origin_move(self):
         self.company2.intercompany_picking_creation_mode = "out"
@@ -1312,7 +1492,7 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         self.assertEqual(cp_lot.name, self.lot_serial.name)
         self.assertEqual(cp_lot.company_id, self.company2)
 
-    def _make_out_counterpart_with_backorder(self, demands, delivered, user=None):
+    def _make_assigned_out_counterpart(self, demands):
         self.company2.intercompany_picking_creation_mode = "out"
         suppliers = self.env.ref("stock.stock_location_suppliers")
         reception = (
@@ -1349,6 +1529,10 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
                 product, self.stock_location2, qty
             )
         delivery.action_assign()
+        return reception, delivery
+
+    def _make_out_counterpart_with_backorder(self, demands, delivered, user=None):
+        reception, delivery = self._make_assigned_out_counterpart(demands)
         for move in delivery.move_ids:
             move.quantity = delivered[move.product_id]
         delivery.move_ids.picked = True

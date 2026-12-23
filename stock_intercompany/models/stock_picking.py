@@ -75,21 +75,7 @@ class StockPicking(models.Model):
         self.ensure_one()
         if mode not in ("in", "out"):
             raise ValueError(f"Invalid mode: {mode}")
-
-        if self.state == "cancel" or (mode == "out" and self.state == "done"):
-            return False
-        # Skip if already linked to avoid loops and duplicates.
-        if self.has_counterpart:
-            return False
-
-        # Check that the source location matches the expected usage for this mode.
-        # Mode 'in': the picking goes *to* a customer location.
-        # Mode 'out': the picking comes *from* a supplier location.
-        check_location = self.location_dest_id if mode == "in" else self.location_id
-        expected_usage = "customer" if mode == "in" else "supplier"
-        if check_location.usage != expected_usage:
-            return False
-        if mode == "in" and self.location_id.usage == "supplier":
+        if not self._is_counterpart_source(mode):
             return False
 
         company = (
@@ -111,6 +97,22 @@ class StockPicking(models.Model):
             return False
 
         return company
+
+    def _is_counterpart_source(self, mode):
+        if self.state == "cancel" or (mode == "out" and self.state == "done"):
+            return False
+        # Skip if already linked to avoid loops and duplicates.
+        if self.has_counterpart:
+            return False
+        # Check that the source location matches the expected usage for this mode.
+        # Mode 'in': the picking goes *to* a customer location.
+        # Mode 'out': the picking comes *from* a supplier location.
+        if mode == "in":
+            return (
+                self.location_dest_id.usage == "customer"
+                and self.location_id.usage != "supplier"
+            )
+        return self.location_id.usage == "supplier"
 
     def _check_intercompany_company(self, company, mode):
         """Hook allowing submodules to veto counterpart creation.
@@ -225,20 +227,24 @@ class StockPicking(models.Model):
             "orderpoint_id": False,
         }
         move_fields = self.env["stock.move"]._fields
-        for field_name in (
-            "sale_line_id",
-            "purchase_line_id",
-            "created_production_id",
-            "production_id",
-            "raw_material_production_id",
-            "unbuild_id",
-            "consume_unbuild_id",
-            "operation_id",
-            "bom_line_id",
-            "byproduct_id",
-        ):
-            if field_name in move_fields:
-                common_move_vals[field_name] = False
+        common_move_vals.update(
+            {
+                field_name: False
+                for field_name in (
+                    "sale_line_id",
+                    "purchase_line_id",
+                    "created_production_id",
+                    "production_id",
+                    "raw_material_production_id",
+                    "unbuild_id",
+                    "consume_unbuild_id",
+                    "operation_id",
+                    "bom_line_id",
+                    "byproduct_id",
+                )
+                if field_name in move_fields
+            }
+        )
         common_line_vals = {
             "company_id": company.id,
             "location_id": location_src.id,
@@ -252,9 +258,13 @@ class StockPicking(models.Model):
             "produce_line_ids": [Command.clear()],
         }
         line_fields = self.env["stock.move.line"]._fields
-        for field_name in ("workorder_id", "production_id"):
-            if field_name in line_fields:
-                common_line_vals[field_name] = False
+        common_line_vals.update(
+            {
+                field_name: False
+                for field_name in ("workorder_id", "production_id")
+                if field_name in line_fields
+            }
+        )
 
         move_ids = []
         for sm in self.move_ids.sudo():
@@ -316,10 +326,10 @@ class StockPicking(models.Model):
         if not sync_qty and not share_lot:
             return
 
-        for cp_line in counterpart_picking.sudo().move_line_ids:
+        for cp_line in counterpart_picking.sudo().move_line_ids.filtered(
+            "intercompany_origin_line_id"
+        ):
             origin_line = cp_line.intercompany_origin_line_id
-            if not origin_line:
-                continue
             vals = {}
             if sync_qty:
                 vals["quantity"] = origin_line.quantity
@@ -390,23 +400,29 @@ class StockPicking(models.Model):
                 continue
             if not sync_qty and not cp_move.move_line_ids.lot_id:
                 continue
-            line_vals = []
-            for cp_line in cp_move.move_line_ids:
-                vals = {
-                    "product_id": cp_line.product_id.id,
-                    "product_uom_id": cp_line.product_uom_id.id,
-                    "location_id": origin_move.location_id.id,
-                    "location_dest_id": origin_move.location_dest_id.id,
-                    "picking_id": origin_move.picking_id.id,
-                    "quantity": cp_line.quantity if sync_qty else 0.0,
-                }
-                if share_lot and cp_line.lot_id:
-                    vals["lot_id"] = self._share_lot(
-                        cp_line.lot_id, origin_move.company_id
-                    ).id
-                line_vals.append(Command.create(vals))
+            line_vals = [
+                Command.create(
+                    self._prepare_origin_line_vals(
+                        cp_line, origin_move, sync_qty, share_lot
+                    )
+                )
+                for cp_line in cp_move.move_line_ids
+            ]
             origin_move.move_line_ids.unlink()
             origin_move.move_line_ids = line_vals
+
+    def _prepare_origin_line_vals(self, cp_line, origin_move, sync_qty, share_lot):
+        vals = {
+            "product_id": cp_line.product_id.id,
+            "product_uom_id": cp_line.product_uom_id.id,
+            "location_id": origin_move.location_id.id,
+            "location_dest_id": origin_move.location_dest_id.id,
+            "picking_id": origin_move.picking_id.id,
+            "quantity": cp_line.quantity if sync_qty else 0.0,
+        }
+        if share_lot and cp_line.lot_id:
+            vals["lot_id"] = self._share_lot(cp_line.lot_id, origin_move.company_id).id
+        return vals
 
     def _share_lot(self, lot, company):
         """Return the lot to use in *company* for *lot*.
@@ -486,8 +502,6 @@ class StockPicking(models.Model):
                     )
                 )
         res = super().action_cancel()
-        if not res:
-            return res
         for picking in self.sudo():
             picking.intercompany_child_ids.filtered(
                 lambda child: child.state != "cancel"
