@@ -706,9 +706,20 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_quantities(purchase_picking, expected)
         sale_return, purchase_return = self._create_returns(sale_picking)
         self._assert_quantities(purchase_return, expected, "product_uom_qty")
+        purchase_backorder = (
+            self.kit_po.picking_ids - purchase_picking - purchase_return
+        )
         self._set_return_done(sale_return)
         sale_return.button_validate()
         self._assert_quantities(purchase_return, expected)
+        self.assertEqual(purchase_return.state, "done")
+        self.assertNotIn(purchase_backorder.state, ["done", "cancel"])
+        self._assert_quantities(
+            purchase_backorder,
+            {self.component_1: 1.0, self.component_2: 2.0},
+            "product_uom_qty",
+        )
+        self.assertFalse(any(purchase_backorder.move_ids.mapped("picked")))
 
     def test_sale_kit_return_order_in_dozens(self):
         self.env["ir.config_parameter"].sudo().set_param("stock.propagate_uom", "1")
