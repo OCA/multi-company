@@ -375,6 +375,57 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         sale_picking.button_validate()
         purchase_picking = self.kit_po.picking_ids[0]
         self.assertEqual(purchase_picking.state, "done")
+        self.assertEqual(self.kit_po.order_line.qty_received, 3.0)
+
+    def test_sale_kit_incomplete_kit(self):
+        sale_picking = self._approve_kit_po()
+        self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 5.0})
+        self._validate_without_backorder(sale_picking)
+        purchase_picking = self.kit_po.picking_ids[0]
+        self.assertEqual(purchase_picking.move_ids.quantity, 2.0)
+
+    def test_purchase_kit_bom_quantity(self):
+        self.bom.write({"company_id": self.company_a.id, "product_qty": 2.0})
+        sale_picking = self._approve_kit_po()
+        sale_picking.move_ids._set_quantity_done(2.0)
+        self._validate_without_backorder(sale_picking)
+        self._assert_quantities(
+            self.kit_po.picking_ids[0], {self.component_1: 1.0, self.component_2: 2.0}
+        )
+
+    def test_purchase_kit_other_line_not_delivered(self):
+        self.company_a.sync_picking = True
+        self.bom.write({"company_id": self.company_a.id})
+        self.kit_po.order_line = [
+            Command.create(
+                {"product_id": self.component_3.id, "product_qty": 5.0, "price_unit": 1}
+            )
+        ]
+        sale_picking = self._approve_kit_po()
+        self._set_done(sale_picking, {self.kit_product: 2.0})
+        self._validate_without_backorder(sale_picking)
+        kit_line, component_3_line = self.kit_po.order_line
+        self.assertEqual(kit_line.qty_received, 2.0)
+        self.assertEqual(component_3_line.qty_received, 0.0)
+        self.assertNotIn("done", component_3_line.move_ids.mapped("state"))
+
+    def test_purchase_kit_transit_backorder(self):
+        self._enable_sync_picking()
+        self.bom.write({"company_id": self.company_a.id})
+        sale_picking = self._approve_kit_po()
+        sale_picking.move_ids._set_quantity_done(2.0)
+        sale_picking.with_context(skip_backorder=True).button_validate()
+        sale_picking.backorder_ids.move_ids._set_quantity_done(1.0)
+        sale_picking.backorder_ids.button_validate()
+        receipt, receipt_backorder = self.kit_po.picking_ids.sorted("id")
+        self.assertEqual(receipt.location_id.usage, "transit")
+        self.assertEqual(receipt.state, "done")
+        self.assertEqual(receipt_backorder.state, "done")
+        self._assert_quantities(receipt, {self.component_1: 2.0, self.component_2: 4.0})
+        self._assert_quantities(
+            receipt_backorder, {self.component_1: 1.0, self.component_2: 2.0}
+        )
+        self.assertEqual(self.kit_po.order_line.qty_received, 3.0)
 
     def test_sale_purchase_kit(self):
         """2 different BOMs on each side for the same kit product"""

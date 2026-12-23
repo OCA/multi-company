@@ -11,5 +11,5 @@
     "license": "AGPL-3",
     "installable": True,
     "auto_install": True,
-    "depends": ["purchase_sale_stock_inter_company", "mrp"],
+    "depends": ["purchase_sale_stock_inter_company", "purchase_mrp"],
 }
