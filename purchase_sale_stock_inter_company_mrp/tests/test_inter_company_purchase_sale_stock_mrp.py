@@ -795,6 +795,62 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         sale_return.button_validate()
         self.assertEqual(purchase_return.move_ids.quantity, 2.0)
 
+    def _return_and_validate(self, sale_picking, quantities):
+        return_wizard = self._get_return_wizard(sale_picking)
+        for product, quantity in quantities.items():
+            return_wizard.product_return_moves.filtered(
+                lambda line, p=product: line.product_id == p
+            ).quantity = quantity
+        action = return_wizard.action_create_returns()
+        sale_return = self.env["stock.picking"].browse(action["res_id"])
+        self._set_return_done(sale_return)
+        sale_return.button_validate()
+        return sale_return
+
+    def test_sale_kit_return_incomplete_kit(self):
+        self._enable_sync_picking()
+        sale_picking = self._approve_kit_po()
+        self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
+        sale_picking.button_validate()
+        sale_return = self._return_and_validate(sale_picking, {self.component_1: 1.0})
+        self.assertEqual(sale_return.intercompany_picking_id.move_ids.quantity, 1.0)
+        self.assertEqual(self.kit_po.order_line.qty_received, 2.0)
+
+    def test_sale_kit_return_no_whole_kit(self):
+        self._enable_sync_picking()
+        sale_picking = self._approve_kit_po()
+        self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
+        sale_picking.button_validate()
+        self._return_and_validate(sale_picking, {self.component_1: 1.0})
+        sale_return = self._return_and_validate(sale_picking, {self.component_2: 1.0})
+        self.assertEqual(sale_return.state, "done")
+        self.assertFalse(sale_return.intercompany_picking_id)
+        self.assertEqual(self.kit_po.order_line.qty_received, 2.0)
+
+    def test_sale_kit_return_no_whole_kit_with_plain_line(self):
+        self._enable_sync_picking()
+        self.kit_po.order_line = [
+            Command.create(
+                {"product_id": self.component_3.id, "product_qty": 2.0, "price_unit": 1}
+            )
+        ]
+        sale_picking = self._approve_kit_po()
+        self._set_done(
+            sale_picking,
+            {self.component_1: 3.0, self.component_2: 6.0, self.component_3: 2.0},
+        )
+        sale_picking.button_validate()
+        self._return_and_validate(sale_picking, {self.component_1: 1.0})
+        sale_return = self._return_and_validate(
+            sale_picking, {self.component_2: 1.0, self.component_3: 1.0}
+        )
+        purchase_return = sale_return.intercompany_picking_id
+        self.assertEqual(purchase_return.move_ids.product_id, self.component_3)
+        self.assertEqual(purchase_return.state, "done")
+        kit_line, component_3_line = self.kit_po.order_line
+        self.assertEqual(kit_line.qty_received, 2.0)
+        self.assertEqual(component_3_line.qty_received, 1.0)
+
     def test_sale_purchase_kit_return_bom_quantity(self):
         self._enable_sync_picking()
         self._create_bom_quantity_boms()
