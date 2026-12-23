@@ -90,10 +90,3 @@ class StockPicking(models.Model):
                 moves._set_intercompany_qty_done(qty)
             kit_moves |= sale_moves
         return kit_moves
-
-    def _get_intercompany_purchase_pending_moves(self, sale_line, purchase_picking):
-        """Return the pending moves of the destination picking for the sale line."""
-        return sale_line.auto_purchase_line_id.move_ids.filtered(
-            lambda x, dp=purchase_picking: x.picking_id == dp
-            and x.state not in ["done", "cancel"]
-        )
