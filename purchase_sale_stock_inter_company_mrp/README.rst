@@ -40,8 +40,9 @@ Components and kit products cannot be tracked by lot or serial number,
 as their lots cannot be mapped between possibly different BOMs.
 
 This module is a glue module and is auto installed if
-purchase_sale_stock_inter_company and mrp modules are installed. Full
-purpose description can be found in purchase_sale_inter_company.
+purchase_sale_stock_inter_company and purchase_mrp modules are
+installed. Full purpose description can be found in
+purchase_sale_inter_company.
 
 **Table of contents**
 
