@@ -4,7 +4,7 @@
 from unittest import mock
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import Form
 
 from odoo.addons.purchase_sale_inter_company.tests import (
@@ -363,9 +363,11 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.bom.write({"company_id": self.company_a.id})
         self._add_stock_user(self.user_company_b)
         sale_picking = self._approve_kit_po().with_user(self.user_company_b)
+        purchase_picking = self.kit_po.picking_ids[0]
+        with self.assertRaises(AccessError):
+            purchase_picking.with_user(self.user_company_b).check_access("read")
         sale_picking.move_ids._set_quantity_done(2.0)
         self._validate_without_backorder(sale_picking)
-        purchase_picking = self.kit_po.picking_ids[0]
         self._assert_quantities(
             purchase_picking, {self.component_1: 2.0, self.component_2: 4.0}
         )
