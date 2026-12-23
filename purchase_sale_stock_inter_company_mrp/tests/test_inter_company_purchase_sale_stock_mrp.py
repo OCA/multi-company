@@ -295,6 +295,19 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.assertAlmostEqual(box_move.quantity, 0.2)
         self.assertAlmostEqual(unit_move.quantity, 1.0)
 
+    def test_sale_kit_return_two_receipt_moves(self):
+        self._enable_sync_picking()
+        sale_picking = self._approve_kit_po()
+        purchase_move = self.kit_po.picking_ids[0].move_ids
+        purchase_move.product_uom_qty = 2.0
+        purchase_move.copy({"product_uom_qty": 1.0})._action_confirm(merge=False)
+        self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
+        self._validate_without_backorder(sale_picking)
+        sale_return, purchase_return = self._create_returns(sale_picking)
+        self.assertAlmostEqual(
+            sum(purchase_return.move_ids.mapped("product_uom_qty")), 3.0
+        )
+
     def test_purchase_kit_pending_move_without_bom_line(self):
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
