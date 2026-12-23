@@ -60,7 +60,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
 
     @classmethod
     def _create_bom(cls, product, company, lines, product_qty=1.0, sequence=None):
-        """Create a phantom BOM; lines are (product, qty[, uom]) tuples."""
         bom = Form(cls.env["mrp.bom"])
         bom.company_id = company
         bom.product_id = product
@@ -80,7 +79,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         return bom
 
     def _approve_kit_po(self, po=None):
-        """Approve the PO and return the delivery picking of its sale."""
         po = po or self.kit_po
         po.with_user(self.user_company_a).button_approve()
         sale = (
@@ -91,7 +89,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         return sale.picking_ids[0]
 
     def _set_done(self, picking, quantities):
-        """Set the done quantity of each move by product."""
         for product, quantity in quantities.items():
             picking.move_ids.filtered(
                 lambda m, p=product: m.product_id == p
@@ -198,7 +195,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_sale_kit(self):
-        """BOM only on the sale side"""
         sale_picking = self._approve_kit_po()
         self.assertEqual(len(sale_picking.move_ids), 2)
         # Deliver the 3 kits
@@ -248,11 +244,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_sale_kit_components_split_over_backorder(self):
-        """A kit split over a backorder must sync the cumulative quantities.
-
-        The first delivery makes one whole kit, so its receipt is done at 1
-        and the receipt backorder receives the 2 remaining kits.
-        """
         self._enable_sync_picking()
         sale_picking = self._approve_kit_po()
         self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 2.0})
@@ -372,7 +363,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_purchase_kit_validated_by_sale_user(self):
-        """A sale user can validate the delivery and sync the receipt."""
         self.bom.write({"company_id": self.company_a.id})
         self._add_stock_user(self.user_company_b)
         sale_picking = self._approve_kit_po().with_user(self.user_company_b)
@@ -386,8 +376,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_purchase_kit_sync_picking(self):
-        """With sync_picking enabled, validating the delivery must also
-        validate the receipt of the kit components."""
         self.company_a.sync_picking = True
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -448,7 +436,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.assertEqual(self.kit_po.order_line.qty_received, 3.0)
 
     def test_sale_purchase_kit(self):
-        """2 different BOMs on each side for the same kit product"""
         self._create_bom(
             self.kit_product,
             self.company_a,
@@ -467,8 +454,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_sale_purchase_kit_bom_quantity(self):
-        """A BOM quantity greater than one must not be mistaken for a kit
-        quantity when computing and exploding the kits."""
         self._create_bom_quantity_boms()
         # Sell four kits, i.e. two applications of the sale BOM.
         self.kit_po.order_line.product_qty = 4.0
@@ -489,8 +474,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_nested_kit_sync(self):
-        """Nested phantom BOMs must be exploded from the kit BOM, not from
-        the sub-BOM of the first component move."""
         self._create_nested_kit_boms()
         # Sell two kits.
         self.kit_po.order_line.product_qty = 2.0
@@ -514,7 +497,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_tracked_nested_kit_component(self):
-        """A tracked component inside a nested BOM must be rejected."""
         self._create_nested_kit_boms()
         # component_3 only appears in the purchase sub-BOM, not in the
         # top-level BOM lines.
@@ -525,8 +507,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(sale_picking.button_validate, "tracked products")
 
     def test_purchase_kit_other_uoms(self):
-        """The kit quantities must be converted between the BOM, its lines
-        and the product UoMs when syncing the destination picking."""
         # Express the kit BOM in boxes of 10 units: one box (10 kits)
         # requires 10 units of component 1 and 1 box of component 2, i.e. 1
         # unit of each per kit.
@@ -573,8 +553,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_purchase_kit_duplicate_component(self):
-        """A component repeated on several BOM lines must be split per line
-        instead of receiving the full quantity on each move."""
         self.bom.write({"company_id": self.company_a.id})
         self.env["mrp.bom.line"].create(
             {
@@ -612,12 +590,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_sale_purchase_kit_optional_component(self):
-        """Optional (zero-quantity) components must not change the kit
-        quantity.
-
-        component_1 is optional on the sale BOM (skipped when computing the
-        delivered kits); component_2 on the purchase BOM (received at 0).
-        """
         self.bom.bom_line_ids.filtered(
             lambda line: line.product_id == self.component_1
         ).product_qty = 0.0
@@ -639,7 +611,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_tracked_sale_kit_component(self):
-        """A tracked kit component on the sale side is not supported."""
         self.component_1.tracking = "lot"
         sale_picking = self._approve_kit_po()
         self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
@@ -656,7 +627,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(sale_picking.button_validate, "tracked products")
 
     def test_tracked_purchase_kit_component(self):
-        """A tracked kit component on the purchase side is not supported."""
         self.bom.write({"company_id": self.company_a.id})
         self.component_2.tracking = "lot"
         sale_picking = self._approve_kit_po()
@@ -664,14 +634,12 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(sale_picking.button_validate, "tracked products")
 
     def test_tracked_sale_kit_product(self):
-        """A tracked kit product on the purchase side is not supported."""
         self.kit_product.tracking = "lot"
         sale_picking = self._approve_kit_po()
         self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
         self._assert_user_error(sale_picking.button_validate, "tracked products")
 
     def test_tracked_purchase_kit_product(self):
-        """A tracked kit product on the sale side is not supported."""
         self.bom.write({"company_id": self.company_a.id})
         self.kit_product.tracking = "lot"
         sale_picking = self._approve_kit_po()
@@ -686,8 +654,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(sale_picking.button_validate, "tracked products")
 
     def test_sync_failure_notify(self):
-        """Errors raised while syncing the kit quantities must respect the
-        configured failure action."""
         self.company_a.sync_picking_failure_action = "notify"
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -703,8 +669,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.assertNotEqual(purchase_picking.state, "done")
 
     def test_purchase_kit_return(self):
-        """A returned kit must sync the returned quantities on both sides,
-        keeping each repeated component on its own BOM line."""
         self._enable_sync_picking()
         self.bom.write({"company_id": self.company_a.id})
         # Repeat component_1 on a second line to check the per-BOM-line split.
@@ -731,8 +695,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_purchase_kit_return_after_backorder(self):
-        """A kit return after a partial delivery must use the delivered
-        quantities, not the backorder demand."""
         self._enable_sync_picking()
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -749,11 +711,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_quantities(purchase_return, expected)
 
     def test_sale_kit_return_order_in_dozens(self):
-        """The kit return must work when ``stock.propagate_uom`` is set.
-
-        In that case the move UoM is the order line UoM, which differs from
-        the product UoM.
-        """
         self.env["ir.config_parameter"].sudo().set_param("stock.propagate_uom", "1")
         self._enable_sync_picking()
         self.kit_po.order_line.write(
@@ -776,8 +733,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.assertAlmostEqual(purchase_return.move_ids.quantity, 12.0)
 
     def test_purchase_kit_return_by_sale_user(self):
-        """A sale user without access to the purchasing company can return
-        an inter-company kit delivery."""
         self._enable_sync_picking()
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -802,7 +757,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_tracked_kit_return(self):
-        """A product tracked after the delivery must be rejected on return."""
         self._enable_sync_picking()
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -825,8 +779,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(return_wizard.action_create_returns_all, "BOM changed")
 
     def test_sale_kit_return(self):
-        """Returning part of a 'sale-kit' must return the corresponding kit
-        quantity on the purchase side."""
         self._enable_sync_picking()
         sale_picking = self._approve_kit_po()
         self._set_done(sale_picking, {self.component_1: 3.0, self.component_2: 6.0})
@@ -844,8 +796,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self.assertEqual(purchase_return.move_ids.quantity, 2.0)
 
     def test_sale_purchase_kit_return_bom_quantity(self):
-        """Returning a 'sale-purchase-kit' must explode the purchase BOM,
-        not copy the sale components quantities."""
         self._enable_sync_picking()
         self._create_bom_quantity_boms()
         # Sell four kits, i.e. two applications of the sale BOM.
@@ -868,7 +818,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_quantities(purchase_return, expected)
 
     def test_nested_kit_return(self):
-        """Returning a nested kit must explode the purchase kit BOM."""
         self._enable_sync_picking()
         self._create_nested_kit_boms()
         # Sell two kits.
@@ -886,7 +835,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_quantities(purchase_return, expected)
 
     def test_mixed_kit_return(self):
-        """A return mixing a kit and a plain product must return both."""
         self._enable_sync_picking()
         plain_product = self.env["product.product"].create(
             {"name": "Plain Product", "is_storable": True}
@@ -945,7 +893,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         )
 
     def test_kit_return_bom_changed(self):
-        """A BOM changed since the receipt must block the kit return."""
         self._enable_sync_picking()
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
@@ -968,7 +915,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(return_wizard.action_create_returns_all, "BOM changed")
 
     def test_kit_sync_bom_changed(self):
-        """A BOM line added after the receipt must block the sync."""
         self.bom.write({"company_id": self.company_a.id})
         sale_picking = self._approve_kit_po()
         # Add a component to the purchase BOM: the receipt has no such move.
@@ -990,8 +936,6 @@ class TestPurchaseSaleStockInterCompanyMrp(TestPurchaseSaleInterCompany):
         self._assert_user_error(sale_picking.button_validate, "BOM changed")
 
     def test_plain_product_return(self):
-        """The kit return override must delegate to the base module for plain
-        products."""
         self.company_a.sync_picking = True
         product = self.env["product.product"].create(
             {"name": "Plain Product", "is_storable": True}

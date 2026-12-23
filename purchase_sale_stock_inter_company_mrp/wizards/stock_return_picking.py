@@ -27,7 +27,7 @@ class ReturnPickingLine(models.TransientModel):
 class ReturnPicking(models.TransientModel):
     _inherit = "stock.return.picking"
 
-    def _create_intercompany_return_wizard(self, new_picking):
+    def _create_intercompany_return_wizard(self, sale_return_picking):
         """Handle kits when returning an intercompany delivery picking (sale side).
 
         The base implementation matches the purchase return lines to the sale
@@ -40,35 +40,40 @@ class ReturnPicking(models.TransientModel):
         gets its own quantity.
         """
         receipt_moves = self.picking_id.intercompany_picking_id.sudo().move_ids
-        if not self._is_intercompany_kit_return(new_picking, receipt_moves):
-            return super()._create_intercompany_return_wizard(new_picking)
-        return_qty = self._get_purchase_return_quantities(new_picking, receipt_moves)
-        return_wizard = self._new_intercompany_return_wizard()
+        if not self._is_intercompany_kit_return(sale_return_picking, receipt_moves):
+            return super()._create_intercompany_return_wizard(sale_return_picking)
+        return_qty = self._get_purchase_return_quantities(
+            sale_return_picking, receipt_moves
+        )
+        purchase_return_wizard = self._new_intercompany_return_wizard()
         # Drop the return lines whose purchase line is not part of the sale
         # return.
-        purchase_lines = new_picking.move_ids.sale_line_id.auto_purchase_line_id
-        exclude_moves = return_wizard.product_return_moves.filtered(
+        purchase_lines = sale_return_picking.move_ids.sale_line_id.auto_purchase_line_id
+        exclude_moves = purchase_return_wizard.product_return_moves.filtered(
             lambda line: line.move_id.purchase_line_id not in purchase_lines
         )
-        return_wizard.product_return_moves = [
+        purchase_return_wizard.product_return_moves = [
             Command.unlink(prm.id) for prm in exclude_moves
         ]
-        for key, po_return_lines in return_wizard.product_return_moves.grouped(
+        for (
+            key,
+            purchase_return_lines,
+        ) in purchase_return_wizard.product_return_moves.grouped(
             lambda line: (line.move_id.purchase_line_id, line.move_id.bom_line_id)
         ).items():
-            po_return_lines._set_intercompany_return_qty(return_qty[key])
-        return return_wizard
+            purchase_return_lines._set_intercompany_return_qty(return_qty[key])
+        return purchase_return_wizard
 
-    def _is_intercompany_kit_return(self, so_return_picking, receipt_moves):
-        purchase_lines = so_return_picking.move_ids.sale_line_id.auto_purchase_line_id
+    def _is_intercompany_kit_return(self, sale_return_picking, receipt_moves):
+        purchase_lines = sale_return_picking.move_ids.sale_line_id.auto_purchase_line_id
         return bool(
-            so_return_picking.move_ids.bom_line_id
+            sale_return_picking.move_ids.bom_line_id
             or receipt_moves.filtered(
                 lambda m: m.purchase_line_id in purchase_lines
             ).bom_line_id
         )
 
-    def _get_purchase_return_quantities(self, so_return_picking, receipt_moves):
+    def _get_purchase_return_quantities(self, sale_return_picking, receipt_moves):
         """Return the quantities to set on the purchase return lines.
 
         The quantities are keyed by ``(purchase line, BOM line)``, the BOM
@@ -80,7 +85,7 @@ class ReturnPicking(models.TransientModel):
         """
         return_qty = defaultdict(float)
         no_bom_line = self.env["mrp.bom.line"]
-        for sale_line, sale_return_moves in so_return_picking.move_ids.grouped(
+        for sale_line, sale_return_moves in sale_return_picking.move_ids.grouped(
             "sale_line_id"
         ).items():
             if not sale_line:
