@@ -5,8 +5,6 @@ from collections import defaultdict
 
 from odoo import Command, models
 
-from ..models.stock_move import KIT_QUANTITIES_FILTERS
-
 
 class ReturnPickingLine(models.TransientModel):
     _inherit = "stock.return.picking.line"
@@ -37,9 +35,10 @@ class ReturnPicking(models.TransientModel):
         purchase sides may have different BOMs and move structures (see
         ``StockPicking._set_intercompany_kit_quantities_done``).
 
-        Recompute the returned kit quantity from the sale return moves, then
-        explode it through the purchase BOM so that each purchase return line
-        gets its own quantity.
+        As for the receipt sync, compare the kits received with the kits
+        delivered once this sale return is counted, per purchase BOM line: a
+        return of components that breaks a kit returns that kit, a return
+        that breaks no further kit returns nothing on the purchase side.
         """
         receipt_moves = self.picking_id.intercompany_picking_id.sudo().move_ids
         if not self._is_intercompany_kit_return(sale_return_picking, receipt_moves):
@@ -103,11 +102,8 @@ class ReturnPicking(models.TransientModel):
                 lambda m, pl=purchase_line: m.purchase_line_id == pl
             )
             (sale_return_moves | receipt_line_moves)._check_intercompany_kit_tracking()
-            for bom_line, qty in sale_line._explode_intercompany_kit_qty(
-                purchase_bom,
-                sale_return_moves._get_intercompany_kit_qty(
-                    sale_line, sale_bom, KIT_QUANTITIES_FILTERS
-                ),
+            for bom_line, qty in sale_line._get_intercompany_kit_qty_to_receive(
+                sale_bom, purchase_bom, sale_return_moves
             ).items():
-                return_qty[(purchase_line, bom_line)] += qty
+                return_qty[(purchase_line, bom_line)] = max(-qty, 0.0)
         return return_qty

@@ -5,12 +5,6 @@ from odoo import models
 from odoo.exceptions import UserError
 from odoo.tools import float_is_zero
 
-# The moves passed to _compute_kit_quantities are the moves of the sale
-# picking: only the cancelled ones are excluded, nothing to subtract.
-KIT_QUANTITIES_FILTERS = {
-    "incoming_moves": lambda m: m.state != "cancel",
-    "outgoing_moves": lambda m: False,
-}
 DELIVERED_QUANTITIES_FILTERS = {
     "incoming_moves": lambda m: m._is_outgoing()
     and (not m.origin_returned_move_id or m.to_refund),
@@ -46,14 +40,14 @@ class StockMove(models.Model):
         )
         return bom
 
-    def _get_intercompany_kit_qty(self, sale_line, sale_bom, filters):
+    def _get_intercompany_kit_qty_delivered(self, sale_line, sale_bom):
         if not sale_bom:
-            return self._get_intercompany_net_qty(filters)
+            return self._get_intercompany_net_qty(DELIVERED_QUANTITIES_FILTERS)
         kit_qty_sold = sale_line.product_uom._compute_quantity(
             sale_line.product_uom_qty, sale_bom.product_uom_id
         )
         kit_qty = self._compute_kit_quantities(
-            sale_line.product_id, kit_qty_sold, sale_bom, filters
+            sale_line.product_id, kit_qty_sold, sale_bom, DELIVERED_QUANTITIES_FILTERS
         )
         return sale_bom.product_uom_id._compute_quantity(
             kit_qty, sale_line.product_id.uom_id
@@ -80,6 +74,8 @@ class StockMove(models.Model):
                 lambda m: m.product_uom._compute_quantity(
                     m.quantity, m.product_id.uom_id
                 )
+                if m.picked
+                else m.product_qty
             )
         )
 

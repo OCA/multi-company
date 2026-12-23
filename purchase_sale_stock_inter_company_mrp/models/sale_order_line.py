@@ -21,3 +21,20 @@ class SaleOrderLine(models.Model):
         if not purchase_bom:
             return {self.env["mrp.bom.line"]: kit_qty}
         return purchase_bom._explode_intercompany_kit(self.product_id, kit_qty)
+
+    def _get_intercompany_kit_qty_to_receive(self, sale_bom, purchase_bom, moves):
+        done_moves = self.move_ids.filtered(
+            lambda m: m.state == "done" and not m.scrapped
+        )
+        qty_delivered_by_bom_line = self._explode_intercompany_kit_qty(
+            purchase_bom,
+            (done_moves | moves)._get_intercompany_kit_qty_delivered(self, sale_bom),
+        )
+        purchase_moves = self.auto_purchase_line_id.sudo().move_ids
+        qty_received_by_bom_line = (
+            purchase_moves._get_intercompany_qty_received_by_bom_line()
+        )
+        return {
+            bom_line: qty - qty_received_by_bom_line.get(bom_line, 0.0)
+            for bom_line, qty in qty_delivered_by_bom_line.items()
+        }

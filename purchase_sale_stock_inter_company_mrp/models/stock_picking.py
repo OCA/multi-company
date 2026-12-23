@@ -3,8 +3,6 @@
 
 from odoo import models
 
-from .stock_move import DELIVERED_QUANTITIES_FILTERS
-
 
 class StockPicking(models.Model):
     _inherit = "stock.picking"
@@ -37,37 +35,24 @@ class StockPicking(models.Model):
         kit_moves = super()._set_intercompany_kit_quantities_done(
             purchase, purchase_picking
         )
+        is_return = self._is_intercompany_return_reception()
         for sale_line, sale_moves in self.move_ids.grouped("sale_line_id").items():
             purchase_moves = self._get_intercompany_purchase_pending_moves(
                 sale_line, purchase_picking
             )
-            if not purchase_moves:
+            if not purchase_moves and not is_return:
                 continue
             sale_bom, purchase_bom = sale_line._get_intercompany_kit_boms()
             if not sale_bom and not purchase_bom:
                 continue
             (sale_moves | purchase_moves)._check_intercompany_kit_tracking()
-            done_moves = sale_line.move_ids.filtered(
-                lambda m: m.state == "done" and not m.scrapped
+            qty_to_receive_by_bom_line = sale_line._get_intercompany_kit_qty_to_receive(
+                sale_bom, purchase_bom, self.env["stock.move"]
             )
-            qty_delivered_by_bom_line = sale_line._explode_intercompany_kit_qty(
-                purchase_bom,
-                done_moves._get_intercompany_kit_qty(
-                    sale_line, sale_bom, DELIVERED_QUANTITIES_FILTERS
-                ),
-            )
-            purchase_line = sale_line.auto_purchase_line_id
-            qty_received_by_bom_line = (
-                purchase_line.move_ids._get_intercompany_qty_received_by_bom_line()
-            )
-            sign = -1 if self._is_intercompany_return_reception() else 1
+            sign = -1 if is_return else 1
             for bom_line, moves in purchase_moves.grouped("bom_line_id").items():
                 moves._set_intercompany_qty_done(
-                    sign
-                    * (
-                        qty_delivered_by_bom_line[bom_line]
-                        - qty_received_by_bom_line.get(bom_line, 0.0)
-                    )
+                    sign * qty_to_receive_by_bom_line[bom_line]
                 )
             kit_moves |= sale_moves
         return kit_moves
