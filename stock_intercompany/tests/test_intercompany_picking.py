@@ -1596,8 +1596,8 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
             reception_backorder.move_ids,
         )
 
-    def test_out_counterpart_backorder_of_unpicked_move(self):
-        self.company2.intercompany_sync_qty_done = False
+    def test_out_counterpart_backorder_of_unpicked_move_with_sync_qty(self):
+        self.company2.intercompany_sync_qty_done = True
         reception, delivery = self._make_out_counterpart_with_backorder(
             {self.product1: 5.0, self.product2: 4.0},
             {self.product1: 5.0, self.product2: 0.0},
@@ -1605,18 +1605,28 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
         reception_backorder = reception.backorder_ids
         self.assertEqual(reception.move_ids.product_id, self.product1)
         self.assertEqual(reception_backorder.move_ids.product_id, self.product2)
-        self.assertEqual(reception_backorder.move_ids.quantity, 4.0)
+        self.assertEqual(reception_backorder.move_ids.product_uom_qty, 4.0)
         self.assertEqual(
             delivery.backorder_ids.intercompany_parent_id, reception_backorder
         )
 
-    def test_out_counterpart_backorder_without_sync_qty(self):
+    def test_out_counterpart_backorder_of_unpicked_move(self):
         self.company2.intercompany_sync_qty_done = False
         reception, delivery = self._make_out_counterpart_with_backorder(
-            {self.product1: 5.0}, {self.product1: 3.0}
+            {self.product1: 5.0, self.product2: 4.0},
+            {self.product1: 5.0, self.product2: 0.0},
         )
-        self.assertEqual(reception.move_ids.quantity, 3.0)
-        self.assertEqual(reception.backorder_ids.move_ids.quantity, 2.0)
+        self.assertFalse(delivery.backorder_ids.intercompany_parent_id)
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 5.0, self.product2: 0.0}
+        )
+        self.assertEqual(reception.move_ids.product_id, self.product1)
+        self.assertEqual(reception_backorder.move_ids.product_id, self.product2)
+        self.assertEqual(reception_backorder.move_ids.product_uom_qty, 4.0)
+        self.assertEqual(
+            delivery.backorder_ids.intercompany_parent_id, reception_backorder
+        )
+        self.assertFalse(delivery.backorder_ids.backorder_ids)
 
     def test_out_counterpart_backorder_by_delivery_company_user(self):
         self.company2.intercompany_sync_qty_done = True
@@ -1656,3 +1666,239 @@ class TestIntercompanySyncOptions(TestIntercompanyCommon):
             delivery_backorder.backorder_ids.intercompany_parent_id,
             reception_backorder.backorder_ids,
         )
+
+    def _receive_with_backorder(self, reception, received, user=None):
+        for move in reception.move_ids:
+            move.quantity = received[move.product_id]
+        reception.move_ids.picked = True
+        reception = reception.with_user(user or self.env.user)
+        Form.from_action(reception.env, reception.button_validate()).save().process()
+        return reception.backorder_ids
+
+    def test_reception_backorder_splits_delivery(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 3.0}
+        )
+        delivery_backorder = delivery.backorder_ids
+        self.assertEqual(reception_backorder.move_ids.product_uom_qty, 2.0)
+        self.assertEqual(delivery.state, "assigned")
+        self.assertEqual(delivery.move_ids.product_uom_qty, 3.0)
+        self.assertEqual(delivery.move_ids.quantity, 3.0)
+        self.assertEqual(delivery_backorder.move_ids.product_uom_qty, 2.0)
+        self.assertEqual(delivery_backorder.intercompany_parent_id, reception_backorder)
+        self.assertEqual(
+            delivery_backorder.move_ids.intercompany_origin_move_id,
+            reception_backorder.move_ids,
+        )
+        self.assertFalse(self.env["stock.picking"]._remaining_out_counterpart_picking())
+
+    def test_reception_backorder_end_to_end(self):
+        self.company1.intercompany_picking_creation_mode = "in"
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 3.0}
+        )
+        delivery_backorder = delivery.backorder_ids
+        with RecordCapturer(self.env["stock.picking"].sudo(), []) as capture:
+            (delivery | delivery_backorder).move_ids.picked = True
+            delivery.button_validate()
+            delivery_backorder.button_validate()
+            reception_backorder.move_ids.picked = True
+            reception_backorder.button_validate()
+        self.assertFalse(capture.records)
+        self.assertEqual(reception_backorder.move_ids.quantity, 2.0)
+        self.assertEqual(
+            (delivery | delivery_backorder | reception_backorder).mapped("state"),
+            ["done", "done", "done"],
+        )
+
+    def test_reception_backorder_splits_only_open_delivery_moves(self):
+        self.company2.intercompany_sync_qty_done = True
+        self.env["stock.quant"]._update_available_quantity(
+            self.product3, self.stock_location2, 2.0
+        )
+        reception, delivery = self._make_assigned_out_counterpart(
+            {self.product1: 5.0, self.product2: 4.0, self.product3: 2.0}
+        )
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 3.0, self.product2: 4.0, self.product3: 0.0}
+        )
+        delivery_backorder = delivery.backorder_ids
+        self.assertEqual(
+            {move.product_id: move.product_uom_qty for move in delivery.move_ids},
+            {self.product1: 3.0, self.product2: 4.0},
+        )
+        self.assertEqual(
+            {
+                move.product_id: move.product_uom_qty
+                for move in delivery_backorder.move_ids
+            },
+            {self.product1: 2.0, self.product3: 2.0},
+        )
+        self.assertEqual(
+            delivery_backorder.move_ids.intercompany_origin_move_id,
+            reception_backorder.move_ids,
+        )
+        self.assertEqual(delivery_backorder.intercompany_parent_id, reception_backorder)
+
+    def test_reception_without_backorder_keeps_delivery(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        reception.move_ids.quantity = 3.0
+        reception.move_ids.picked = True
+        self._validate_without_backorder(reception)
+        self.assertEqual(delivery.move_ids.product_uom_qty, 5.0)
+        self.assertFalse(delivery.backorder_ids)
+
+    def test_reception_backorder_by_reception_company_user(self):
+        self.company2.intercompany_sync_qty_done = True
+        stock_user_a = new_test_user(
+            self.env,
+            login="stock_user_a",
+            groups="stock.group_stock_user",
+            company_id=self.company1.id,
+            company_ids=[Command.set(self.company1.ids)],
+        )
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 3.0}, user=stock_user_a
+        )
+        with self.assertRaises(AccessError):
+            delivery.with_user(stock_user_a).read(["state"])
+        self.assertEqual(delivery.move_ids.quantity, 3.0)
+        self.assertEqual(
+            delivery.backorder_ids.intercompany_parent_id, reception_backorder
+        )
+
+    def _make_out_counterpart_with_two_moves(self):
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        second_move = self.env["stock.move"].create(delivery.move_ids._split(2.0))
+        second_move._action_confirm(merge=False)
+        delivery.move_ids._reserve_demand_only()
+        self.assertEqual(
+            delivery.move_ids.intercompany_origin_move_id, reception.move_ids
+        )
+        return reception, delivery
+
+    def test_reception_backorder_splits_second_delivery_move(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_out_counterpart_with_two_moves()
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 4.0}
+        )
+        self.assertEqual(
+            sorted(delivery.move_ids.mapped("product_uom_qty")), [1.0, 3.0]
+        )
+        self.assertEqual(delivery.backorder_ids.move_ids.product_uom_qty, 1.0)
+        self.assertEqual(
+            delivery.backorder_ids.move_ids.intercompany_origin_move_id,
+            reception_backorder.move_ids,
+        )
+
+    def test_reception_backorder_moves_whole_delivery_move(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_out_counterpart_with_two_moves()
+        self._receive_with_backorder(reception, {self.product1: 1.0})
+        self.assertEqual(delivery.move_ids.product_uom_qty, 1.0)
+        self.assertEqual(
+            sorted(delivery.backorder_ids.move_ids.mapped("product_uom_qty")),
+            [2.0, 2.0],
+        )
+
+    def test_delivery_backorder_without_sync_qty_linked_on_reception(self):
+        self.company2.intercompany_sync_qty_done = False
+        reception, delivery = self._make_out_counterpart_with_backorder(
+            {self.product1: 5.0}, {self.product1: 3.0}
+        )
+        delivery_backorder = delivery.backorder_ids
+        self.assertFalse(reception.backorder_ids)
+        self.assertEqual(reception.move_ids.product_uom_qty, 5.0)
+        self.assertFalse(delivery_backorder.intercompany_parent_id)
+        reception_backorder = self._receive_with_backorder(
+            reception, {self.product1: 4.0}
+        )
+        self.assertEqual(reception_backorder.move_ids.product_uom_qty, 1.0)
+        self.assertEqual(delivery_backorder.move_ids.product_uom_qty, 2.0)
+        self.assertEqual(delivery_backorder.intercompany_parent_id, reception_backorder)
+        self.assertEqual(
+            delivery_backorder.move_ids.intercompany_origin_move_id,
+            reception_backorder.move_ids,
+        )
+
+    def test_reception_split_transfer_splits_delivery(self):
+        self.company2.intercompany_sync_qty_done = True
+        reception, delivery = self._make_assigned_out_counterpart({self.product1: 5.0})
+        reception.move_ids.quantity = 3.0
+        reception.action_split_transfer()
+        reception_backorder = reception.backorder_ids
+        self.assertEqual(reception_backorder.move_ids.product_uom_qty, 2.0)
+        self.assertEqual(delivery.move_ids.product_uom_qty, 3.0)
+        self.assertEqual(
+            delivery.backorder_ids.intercompany_parent_id, reception_backorder
+        )
+        self.assertFalse(self.env["stock.picking"]._remaining_out_counterpart_picking())
+
+    def test_reception_remainder_below_product_rounding(self):
+        self.company2.intercompany_picking_creation_mode = "out"
+        category = self.env["uom.category"].create({"name": "Whole units"})
+        whole_unit = self.env["uom.uom"].create(
+            {
+                "name": "Whole unit",
+                "category_id": category.id,
+                "uom_type": "reference",
+                "rounding": 1.0,
+            }
+        )
+        tenth = self.env["uom.uom"].create(
+            {
+                "name": "Tenth",
+                "category_id": category.id,
+                "uom_type": "smaller",
+                "factor": 10.0,
+                "rounding": 1.0,
+            }
+        )
+        product = self.env["product.product"].create(
+            {
+                "name": "Whole product",
+                "is_storable": True,
+                "uom_id": whole_unit.id,
+                "uom_po_id": whole_unit.id,
+            }
+        )
+        suppliers = self.env.ref("stock.stock_location_suppliers")
+        reception = (
+            self.env["stock.picking"]
+            .with_context(default_company_id=self.company1.id)
+            .create(
+                {
+                    "partner_id": self.company2.partner_id.id,
+                    "picking_type_id": self.picking_type_in_company1.id,
+                    "location_id": suppliers.id,
+                    "location_dest_id": self.stock_location.id,
+                    "move_ids": [
+                        Command.create(
+                            {
+                                "name": product.name,
+                                "product_id": product.id,
+                                "product_uom_qty": 50.0,
+                                "product_uom": tenth.id,
+                                "company_id": self.company1.id,
+                                "location_id": suppliers.id,
+                                "location_dest_id": self.stock_location.id,
+                            }
+                        )
+                    ],
+                }
+            )
+        )
+        reception.action_confirm()
+        reception.action_create_counterpart()
+        delivery = reception.intercompany_child_ids.sudo()
+        self.assertFalse(self._receive_with_backorder(reception, {product: 46.0}))
+        self.assertEqual(reception.state, "done")
+        self.assertEqual(delivery.move_ids.product_uom_qty, 50.0)
+        self.assertFalse(delivery.backorder_ids)

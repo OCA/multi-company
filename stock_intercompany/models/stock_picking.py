@@ -339,6 +339,8 @@ class StockPicking(models.Model):
                 cp_line.write(vals)
 
     def _split_for_counterpart_backorder(self, counterpart_picking):
+        if not counterpart_picking.company_id.intercompany_sync_qty_done:
+            return
         counterpart_backorders = counterpart_picking.backorder_ids.filtered(
             lambda backorder: not backorder.intercompany_parent_id
             and backorder.state not in ("done", "cancel")
@@ -386,6 +388,20 @@ class StockPicking(models.Model):
         for origin_move, cp_moves in cp_moves_by_origin.items():
             cp_moves.intercompany_origin_move_id = backorder_move_by_origin[origin_move]
         counterpart_backorders.intercompany_parent_id = backorder
+
+    def _link_counterparts_to_backorders(self):
+        cp_moves = self.env["stock.move"].search(
+            [
+                ("intercompany_origin_move_id", "in", self.backorder_ids.move_ids.ids),
+                ("state", "not in", ("done", "cancel")),
+            ]
+        )
+        for (cp_picking, backorder), moves in cp_moves.grouped(
+            lambda move: (move.picking_id, move.intercompany_origin_move_id.picking_id)
+        ).items():
+            if moves != cp_picking._get_moves_to_backorder():
+                cp_picking = cp_picking._create_backorder(backorder_moves=moves)
+            cp_picking.intercompany_parent_id = backorder
 
     def _sync_from_done_counterpart_picking(self, counterpart_picking):
         dest_company = counterpart_picking.sudo().company_id
@@ -464,11 +480,17 @@ class StockPicking(models.Model):
         """Create 'in' counterpart pickings once the delivery is done."""
         res = super()._action_done()
         self._create_counterpart_pickings("in")
+        self.sudo()._link_counterparts_to_backorders()
         for picking in self.sudo().filtered("intercompany_parent_id"):
             origin = picking.intercompany_parent_id
             if origin.state not in ("done", "cancel"):
                 origin._split_for_counterpart_backorder(picking)
                 origin._sync_from_done_counterpart_picking(picking)
+        return res
+
+    def action_split_transfer(self):
+        res = super().action_split_transfer()
+        self.sudo()._link_counterparts_to_backorders()
         return res
 
     def action_create_counterpart(self):

@@ -45,10 +45,15 @@ The available creation modes are:
   awaited from it in another company. The counterpart is created on
   demand via the *Create Counterpart* button on the picking, or
   automatically via the *Create Delivery Counterpart Pickings* scheduled
-  action. When the delivery is done with a backorder, the reception is
-  split the same way: it keeps the delivered quantities, and its
-  backorder, holding the rest, becomes the origin of the delivery
-  backorder.
+  action. With *Sync Done Quantities*, when the delivery is done with a
+  backorder, the reception is split the same way: it keeps the delivered
+  quantities, and its backorder, holding the rest, becomes the origin of
+  the delivery backorder. When the reception is done with a backorder,
+  the delivery still open is split the same way: it keeps the received
+  quantities, and its backorder, holding the rest, gets the reception
+  backorder as origin. An open delivery backorder not linked yet (*Sync
+  Done Quantities* unchecked) gets the reception backorder as origin,
+  whatever its quantities.
 - **Create Both** — create both a reception and a delivery depending on
   the direction of the validated transfer.
 - **(empty)** — do not create any counterpart picking for this company
