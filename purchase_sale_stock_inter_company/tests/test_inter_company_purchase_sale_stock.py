@@ -5,7 +5,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import mute_logger
 
 from .common import TestPurchaseSaleStockInterCompanyCommon
@@ -839,9 +839,15 @@ class TestPurchaseSaleStockInterCompany(TestPurchaseSaleStockInterCompanyCommon)
         purchase_backorder = self.purchase_company_a.picking_ids - purchase_picking
         self.assertEqual(purchase_picking.move_ids.quantity, 1.0)
         self.assertEqual(purchase_backorder.move_ids.product_uom_qty, 2.0)
+        with self.assertRaises(AccessError):
+            purchase_picking.with_user(self.user_company_b).check_access("read")
+        self.intercompany_sale_user_id.email = "ic@example.com"
+        self.company_a.intercompany_sale_user_id = self.intercompany_sale_user_id
         # Return the delivered unit.
-        return_wizard = self.env["stock.return.picking"].create(
-            {"picking_id": sale_picking.id}
+        return_wizard = (
+            self.env["stock.return.picking"]
+            .with_user(self.user_company_b)
+            .create({"picking_id": sale_picking.id})
         )
         action = return_wizard.action_create_returns_all()
         sale_return = self.env["stock.picking"].browse(action["res_id"])
