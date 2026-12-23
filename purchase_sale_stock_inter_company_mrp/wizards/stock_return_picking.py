@@ -37,27 +37,10 @@ class ReturnPicking(models.TransientModel):
         ]
         for po_return_line in return_wizard.product_return_moves:
             move = po_return_line.move_id
-            if (
-                not move.bom_line_id
-                and "lot_id" in po_return_line._fields
-                and po_return_line.lot_id
-            ):
-                quantity = self._get_sale_return_lot_quantity(
-                    move.purchase_line_id, po_return_line.lot_id
-                )
-            else:
-                quantity = return_qty[(move.purchase_line_id, move.bom_line_id)]
-            po_return_line.write({"quantity": quantity})
+            po_return_line.quantity = return_qty[
+                (move.purchase_line_id, move.bom_line_id)
+            ]
         return return_wizard
-
-    def _get_sale_return_lot_quantity(self, purchase_line, lot):
-        return sum(
-            self.product_return_moves.filtered(
-                lambda line: line.move_id.sale_line_id.auto_purchase_line_id
-                == purchase_line
-                and line.lot_id == lot
-            ).mapped("quantity")
-        )
 
     def _is_intercompany_kit_return(self, so_return_picking, receipt_moves):
         purchase_lines = so_return_picking.move_ids.sale_line_id.auto_purchase_line_id
