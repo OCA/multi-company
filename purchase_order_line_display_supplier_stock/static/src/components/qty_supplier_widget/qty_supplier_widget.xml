@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="purchase_order_line_display_supplier_stock.QtySupplier">
+        <button
+            type="button"
+            t-attf-class="btn btn-link p-0 {{ props.record.data.display_qty_supplier_widget ? '' : 'invisible' }} {{ props.record.data.qty_supplier_issue ? 'text-danger' : '' }}"
+            t-att-tabindex="props.record.data.display_qty_supplier_widget ? '0' : '-1'"
+            title="Supplier stock"
+            aria-label="Supplier stock"
+            t-on-click="showPopup"
+        >
+            <i class="fa fa-industry" role="img" aria-hidden="true" />
+        </button>
+    </t>
+
+    <t t-name="purchase_order_line_display_supplier_stock.QtySupplierPopover">
+        <div class="p-2">
+            <table class="table table-borderless table-sm">
+                <t t-set="row" t-value="props.record.data.qty_supplier_widget_data" />
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th t-if="!props.record.data.qty_supplier_issue">Quantity</th>
+                        <th t-else="">Replenishment Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <span t-out="row.supplier_name" />
+                        </td>
+                        <td
+                            t-if="!props.record.data.qty_supplier_issue"
+                            class="text-end"
+                        >
+                            <span t-out="qty" />
+                        </td>
+                        <td t-else="" class="text-end">
+                            <span t-if="row.date" t-out="date" />
+                            <span t-else="">Not scheduled yet</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </t>
+</templates>
