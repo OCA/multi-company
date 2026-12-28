@@ -585,6 +585,56 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
         self.assertEqual(len(invoices), 1)
         return invoices
 
+    def _get_destination_moves(self, source_move):
+        """Return generated intercompany moves for ``source_move``.
+
+        Args:
+            source_move (account.move): Posted source invoice or bill.
+
+        Returns:
+            account.move: Destination moves linked to ``source_move``.
+        """
+        return self.account_move_obj.sudo().search(
+            [("auto_invoice_id", "=", source_move.id)]
+        )
+
+    def _assert_destination_move_company(
+        self, dest_move, dest_company, dest_move_type, dest_journal_type
+    ):
+        """Assert the destination move company, type and journal.
+
+        Args:
+            dest_move (account.move): Generated destination move.
+            dest_company (res.company): Expected destination company.
+            dest_move_type (str): Expected destination ``move_type``.
+            dest_journal_type (str): Expected destination journal type.
+        """
+        self.assertEqual(
+            dest_move.company_id,
+            dest_company,
+            "Destination move must belong to the partner company",
+        )
+        self.assertEqual(
+            dest_move.move_type,
+            dest_move_type,
+            "Destination move type must match the intercompany mapping",
+        )
+        self.assertEqual(
+            dest_move.journal_id.company_id,
+            dest_company,
+            "Destination journal must belong to the partner company",
+        )
+        self.assertEqual(
+            dest_move.journal_id.type,
+            dest_journal_type,
+            "Destination journal type must match the destination document",
+        )
+        self.assertEqual(
+            dest_move.invoice_line_ids.company_id,
+            dest_company,
+            "Destination invoice lines must belong to the partner company",
+        )
+
     def test_invoice_full_refund(self):
         # Confirm the invoice for company A
         self.invoice_company_a.with_user(self.user_company_a.id).action_post()
@@ -608,6 +658,73 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
             self.env["account.move"]
             .with_user(self.user_company_b)
             .search([("auto_invoice_id", "=", wizard.new_move_ids.id)])
+        )
+
+    def test_dest_bill_uses_partner_company_with_source_journal_context(self):
+        """Keep the destination bill in the partner company.
+
+        Invoice UI actions put the source sales journal in ``default_journal_id``.
+        The generated vendor bill must still use the destination company
+        and its purchase journal.
+        """
+        self.env.ref("product.product_comp_rule").write({"active": False})
+        self.product_a.with_user(self.user_company_b.id).supplier_taxes_id = False
+        self.invoice_company_a.with_user(self.user_company_a.id).with_context(
+            default_move_type="out_invoice",
+            default_journal_id=self.sales_journal_company_a.id,
+            default_company_id=self.company_a.id,
+        ).action_post()
+        dest_moves = self._get_destination_moves(self.invoice_company_a)
+        self.assertEqual(len(dest_moves), 1, "One destination bill must be created")
+        self._assert_destination_move_company(
+            dest_moves, self.company_b, "in_invoice", "purchase"
+        )
+
+    def test_dest_invoice_uses_partner_company_with_source_journal_context(self):
+        """Keep the destination invoice in the partner company.
+
+        Bill UI actions put the source purchase journal in ``default_journal_id``.
+        The generated customer invoice must still use the destination company
+        and its sale journal.
+        """
+        self.env.ref("product.product_comp_rule").write({"active": False})
+        self.product_a.with_user(self.user_company_b.id).taxes_id = False
+        purchase_journal_a = self.env["account.journal"].search(
+            [
+                ("company_id", "=", self.company_a.id),
+                ("type", "=", "purchase"),
+            ],
+            limit=1,
+        )
+        self.assertTrue(
+            purchase_journal_a,
+            "Company A must have a purchase journal for the source bill",
+        )
+        bill_company_a = Form(
+            self.account_move_obj.with_user(self.user_company_a.id).with_context(
+                default_move_type="in_invoice",
+                default_journal_id=purchase_journal_a.id,
+                default_company_id=self.company_a.id,
+            )
+        )
+        bill_company_a.partner_id = self.partner_company_b
+        bill_company_a.invoice_date = bill_company_a.date
+        bill_company_a.journal_id = purchase_journal_a
+        with bill_company_a.invoice_line_ids.new() as line_form:
+            line_form.product_id = self.product_consultant_multi_company
+            line_form.quantity = 1
+            line_form.product_uom_id = self.env.ref("uom.product_uom_hour")
+            line_form.price_unit = 450.0
+        bill_company_a = bill_company_a.save()
+        bill_company_a.with_user(self.user_company_a.id).with_context(
+            default_move_type="in_invoice",
+            default_journal_id=purchase_journal_a.id,
+            default_company_id=self.company_a.id,
+        ).action_post()
+        dest_moves = self._get_destination_moves(bill_company_a)
+        self.assertEqual(len(dest_moves), 1, "One destination invoice must be created")
+        self._assert_destination_move_company(
+            dest_moves, self.company_b, "out_invoice", "sale"
         )
 
     def test_confirm_invoice_intercompany_disabled(self):
