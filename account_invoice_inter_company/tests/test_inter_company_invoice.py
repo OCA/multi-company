@@ -637,7 +637,8 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
         # Confirm the invoice for company A
         self.invoice_company_a.with_user(self.user_company_a.id).action_post()
         # Open the account move reversal wizard
-        # We use a form to pass the context properly to the depends_context move_ids field
+        # We use a form to pass the context properly to the depends_context
+        # move_ids field
         context = {
             "active_model": "account.move",
             "active_ids": self.invoice_company_a.ids,
@@ -647,16 +648,19 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
             .with_context(**context)
             .with_user(self.user_company_a.id)
         ) as wizard_form:
-            wizard_form.refund_method = "cancel"
+            wizard_form.reason = "Test refund"
         wizard = wizard_form.save()
         # Create the reversal move.
-        wizard.reverse_moves()
-        self.assertTrue(wizard.new_move_ids)
-        self.assertTrue(
-            self.env["account.move"]
-            .with_user(self.user_company_b)
-            .search([("auto_invoice_id", "=", wizard.new_move_ids.id)])
+        wizard.modify_moves()
+        refund = self.invoice_company_a.reversal_move_ids
+        self.assertEqual(refund.move_type, "out_refund")
+        self.assertEqual(refund.state, "posted")
+        supplier_refund = self.account_move_obj.with_user(self.user_company_b).search(
+            [("auto_invoice_id", "=", refund.id)]
         )
+        self.assertEqual(len(supplier_refund), 1)
+        self.assertEqual(supplier_refund.move_type, "in_refund")
+        self.assertEqual(supplier_refund.amount_total, refund.amount_total)
 
     def test_confirm_invoice_intercompany_disabled(self):
         # ensure the catalog is shared
