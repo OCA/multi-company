@@ -49,13 +49,15 @@
                             />
                             <field name="invoice_auto_validation" class="oe_inline" />
                         </div>
-                        <div id="inter_company_invoice_lock">
-                            <field name="intercompany_invoice_lock" class="oe_inline" />
+                        <div
+                            id="intercompany_invoice_lock"
+                            invisible="not intercompany_invoicing"
+                        >
                             <label
-                                string="Lock invoice amounts"
-                                class="o_light_label"
                                 for="intercompany_invoice_lock"
+                                class="o_light_label mr8"
                             />
+                            <field name="intercompany_invoice_lock" class="oe_inline" />
                         </div>
                     </div>
                 </setting>
