@@ -11,6 +11,10 @@ class ResCompany(models.Model):
         "for this company, it will automatically validate it",
         default=True,
     )
+    intercompany_invoice_lock = fields.Boolean(
+        help="Don't allow changing the amount of an auto-generated invoice.",
+        default=True,
+    )
     intercompany_invoice_user_id = fields.Many2one(
         "res.users",
         string="Inter Company Invoice User",

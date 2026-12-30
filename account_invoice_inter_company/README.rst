@@ -1,7 +1,3 @@
-.. image:: https://odoo-community.org/readme-banner-image
-   :target: https://odoo-community.org/get-involved?utm_source=readme
-   :alt: Odoo Community Association
-
 ======================
 Inter Company Invoices
 ======================
@@ -17,7 +13,7 @@ Inter Company Invoices
 .. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png
     :target: https://odoo-community.org/page/development-status
     :alt: Beta
-.. |badge2| image:: https://img.shields.io/badge/license-AGPL--3-blue.png
+.. |badge2| image:: https://img.shields.io/badge/licence-AGPL--3-blue.png
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fmulti--company-lightgray.png?logo=github
@@ -43,6 +39,9 @@ company A. Second scenario: company A create an invoice with company B
 as supplier. The module will automate the generation of the customer
 invoice in company B.
 
+The *Intercompany Info* tab of an invoice shows its source invoice, or
+the invoice generated from it in the other company.
+
 **Table of contents**
 
 .. contents::
@@ -54,8 +53,10 @@ Configuration
 To configure this module, you need to go to the menu *Settings > General
 Settings*, go to the tab *Companies / Inter Company OCA features*
 
-You now have access to other options *Intercompany user for invoices*
-and *Invoice Auto Validation*.
+You now have access to other options *Intercompany user for invoices*,
+*Invoice Auto Validation* and *Lock auto-generated invoices*. The
+latter, enabled by default, forbids changing the amount of an
+auto-generated invoice.
 
 To customize products sharing don't hesitate to override
 \_compute_share_product() in res.company model.
@@ -114,6 +115,10 @@ Contributors
 - \`Komit <https://komit-consulting.com>\`:
 
   - Cuong Nguyen Mtm <cuong.nmtm@komit-consulting.com>
+
+- \`Ooops404 <https://www.ooops404.com>\`:
+
+  - Ilyas <irazor147@gmail.com>
 
 Maintainers
 -----------

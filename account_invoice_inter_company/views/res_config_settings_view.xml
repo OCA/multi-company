@@ -49,6 +49,16 @@
                             />
                             <field name="invoice_auto_validation" class="oe_inline" />
                         </div>
+                        <div
+                            id="intercompany_invoice_lock"
+                            invisible="not intercompany_invoicing"
+                        >
+                            <label
+                                for="intercompany_invoice_lock"
+                                class="o_light_label mr8"
+                            />
+                            <field name="intercompany_invoice_lock" class="oe_inline" />
+                        </div>
                     </div>
                 </setting>
             </xpath>

@@ -13,4 +13,47 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_move_form_inherit" model="ir.ui.view">
+        <field name="name">account_move_view_form_inherit</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page
+                    string="Intercompany Info"
+                    name="intercompany_info"
+                    invisible="not related_bill_name and not auto_invoice_id"
+                >
+                    <group>
+                        <group string="Invoice Info" invisible="not auto_invoice_id">
+                            <field
+                                name="auto_invoice_id"
+                                invisible="not auto_invoice_accessible"
+                            />
+                            <field
+                                name="auto_invoice_id"
+                                options="{'no_open': True}"
+                                invisible="auto_invoice_accessible"
+                            />
+                        </group>
+                        <group string="Bill Info" invisible="not related_bill_name">
+                            <field
+                                name="related_bill_company_id"
+                                options="{'no_open': True}"
+                            />
+                            <field
+                                name="related_bill_name"
+                                invisible="related_bill_id"
+                            />
+                            <field
+                                name="related_bill_id"
+                                invisible="not related_bill_id"
+                            />
+                        </group>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
 </odoo>

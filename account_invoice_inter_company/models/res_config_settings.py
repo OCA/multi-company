@@ -13,6 +13,11 @@ class ResConfigSettings(models.TransientModel):
         help="When an invoice is created by a multi company rule for "
         "this company, it will automatically validate it.",
     )
+    intercompany_invoice_lock = fields.Boolean(
+        related="company_id.intercompany_invoice_lock",
+        string="Lock auto-generated invoices",
+        readonly=False,
+    )
     intercompany_invoice_user_id = fields.Many2one(
         related="company_id.intercompany_invoice_user_id",
         readonly=False,
