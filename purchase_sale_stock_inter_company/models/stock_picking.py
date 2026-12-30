@@ -113,18 +113,11 @@ class StockPicking(models.Model):
                         lambda x, move=move: x.restrict_lot_id == move.restrict_lot_id
                     )
                 po_move_lines = po_move_pending.move_line_ids
-                # Don’t raise an error
-                # if there are no move_line_ids and the location is transit.
+                # Don’t raise an error, with or without move_line_ids.
                 # In vendor locations, reservations are bypassed,
                 # but in transit locations,
                 # we need to create the move lines to assign lots/serials.
-                if not po_move_pending or (
-                    po_move_lines
-                    and (
-                        move.location_dest_id.usage != "transit"
-                        and not move.picking_id._is_intercompany_return_reception()
-                    )
-                ):
+                if not po_move_pending:
                     raise UserError(
                         self.env._(
                             "There's no corresponding line in PO %(po)s for assigning "
