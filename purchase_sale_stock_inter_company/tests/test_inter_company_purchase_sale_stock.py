@@ -225,6 +225,31 @@ class TestPurchaseSaleStockInterCompany(TestPurchaseSaleStockInterCompanyCommon)
         self.assertEqual(len(sale.picking_ids), 1)
         self.assertEqual(len(purchase.picking_ids), len(sale.picking_ids))
 
+    def test_sync_picking_customer_supplier_locations(self):
+        self.company_a.sync_picking = True
+        self.company_b.sync_picking = True
+        customer_location = self.env.ref("stock.stock_location_customers")
+        supplier_location = self.env.ref("stock.stock_location_suppliers")
+        self.partner_company_a.with_company(
+            self.company_b
+        ).property_stock_customer = customer_location
+        self.partner_company_b.with_company(
+            self.company_a
+        ).property_stock_supplier = supplier_location
+        purchase = self._create_purchase_order(
+            self.partner_company_b, self.consumable_product
+        )
+        sale = self._approve_po(purchase)
+        receipt = purchase.picking_ids
+        delivery = sale.picking_ids
+        self.assertEqual(delivery.move_ids.location_dest_id, customer_location)
+        self.assertEqual(receipt.move_ids.location_id, supplier_location)
+        delivery.move_ids.quantity = 3
+        delivery.with_user(self.user_company_b).button_validate()
+        self.assertEqual(delivery.state, "done")
+        self.assertEqual(receipt.state, "done")
+        self.assertEqual(receipt.move_ids.quantity, 3)
+
     def test_sync_picking_lot(self):
         """
         Test that the lot is synchronized on the moves
