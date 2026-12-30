@@ -616,6 +616,13 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
         invoice_company_b.button_draft()
         invoice_company_b.action_post()
 
+    def test_shipping_partner_not_propagated(self):
+        shipping_partner = self.env["res.partner"].create({"name": "Shipping Partner"})
+        self.invoice_company_a.partner_shipping_id = shipping_partner
+        bill = self._confirm_invoice_with_product()
+        self.assertEqual(self.invoice_company_a.partner_shipping_id, shipping_partner)
+        self.assertEqual(bill.partner_shipping_id, self.partner_company_a)
+
     def _confirm_invoice_with_product(self):
         # Confirm the invoice for company A
         self.invoice_company_a.with_user(self.user_company_a.id).action_post()
