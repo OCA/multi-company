@@ -39,6 +39,9 @@ company A. Second scenario: company A create an invoice with company B
 as supplier. The module will automate the generation of the customer
 invoice in company B.
 
+The *Intercompany Info* tab of an invoice shows its source invoice, or
+the invoice generated from it in the other company.
+
 **Table of contents**
 
 .. contents::

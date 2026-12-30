@@ -23,28 +23,32 @@
                 <page
                     string="Intercompany Info"
                     name="intercompany_info"
-                    attrs="{'invisible': [('related_bill_id', '=', False),
-                                          ('auto_invoice_id', '=', False)]}"
+                    invisible="not related_bill_name and not auto_invoice_id"
                 >
                     <group>
-                        <group
-                            string="Invoice Info"
-                            attrs="{'invisible': [('auto_invoice_id', '=', False)]}"
-                        >
-                            <field name="auto_invoice_id" />
+                        <group string="Invoice Info" invisible="not auto_invoice_id">
+                            <field
+                                name="auto_invoice_id"
+                                invisible="not auto_invoice_accessible"
+                            />
+                            <field
+                                name="auto_invoice_id"
+                                options="{'no_open': True}"
+                                invisible="auto_invoice_accessible"
+                            />
                         </group>
-                        <group
-                            string="Bill Info"
-                            attrs="{'invisible': [('related_bill_id', '=', False)]}"
-                        >
-                            <field name="related_bill_company_id" />
+                        <group string="Bill Info" invisible="not related_bill_name">
+                            <field
+                                name="related_bill_company_id"
+                                options="{'no_open': True}"
+                            />
                             <field
                                 name="related_bill_name"
-                                attrs="{'invisible': [('related_bill_id', '!=', False)]}"
+                                invisible="related_bill_id"
                             />
                             <field
                                 name="related_bill_id"
-                                attrs="{'invisible': [('related_bill_id', '=', False)]}"
+                                invisible="not related_bill_id"
                             />
                         </group>
                     </group>

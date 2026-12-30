@@ -25,6 +25,9 @@ class AccountMove(models.Model):
         prefetch=False,
         index="btree_not_null",
     )
+    auto_invoice_accessible = fields.Boolean(
+        compute="_compute_auto_invoice_accessible",
+    )
     related_bill_id = fields.Many2one(
         "account.move",
         compute="_compute_related_bill_info",
@@ -45,14 +48,20 @@ class AccountMove(models.Model):
         compute="_compute_related_bill_info",
     )
 
+    @api.depends("auto_invoice_id")
+    @api.depends_context("uid", "allowed_company_ids")
+    def _compute_auto_invoice_accessible(self):
+        for rec in self:
+            rec.auto_invoice_accessible = rec.auto_invoice_id._filtered_access("read")
+
+    @api.depends("related_bill_ids")
+    @api.depends_context("uid", "allowed_company_ids")
     def _compute_related_bill_info(self):
         for rec in self:
-            rec.related_bill_name = rec.sudo().related_bill_ids[:1].display_name
-            rec.related_bill_company_id = rec.sudo().related_bill_ids[:1].company_id.id
-            if rec.related_bill_company_id.id not in self.env.companies.ids:
-                rec.related_bill_id = False
-            else:
-                rec.related_bill_id = rec.related_bill_ids[:1].id
+            bill = rec.sudo().related_bill_ids[:1]
+            rec.related_bill_name = bill.display_name
+            rec.related_bill_company_id = bill.company_id
+            rec.related_bill_id = bill.sudo(self.env.su)._filtered_access("read")
 
     def _find_company_from_invoice_partner(self):
         self.ensure_one()

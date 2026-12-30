@@ -4,7 +4,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import Form, TransactionCase, tagged
 
 
@@ -421,6 +421,84 @@ class TestAccountInvoiceInterCompany(TestAccountInvoiceInterCompanyBase):
         with move_form.invoice_line_ids.edit(0) as line_form:
             line_form.price_unit = 33.3
         move_form.save()
+
+    def _get_visible_intercompany_fields(self, invoice):
+        form = Form(invoice)
+        return {
+            field_name
+            for field_name in (
+                "auto_invoice_id",
+                "related_bill_company_id",
+                "related_bill_name",
+                "related_bill_id",
+            )
+            if not form._get_modifier(field_name, "invisible")
+        }
+
+    def test_related_bill_absent(self):
+        invoice = self.invoice_company_a.with_user(self.user_company_a)
+        self.assertFalse(invoice.related_bill_name)
+        self.assertFalse(invoice.related_bill_company_id)
+        self.assertFalse(invoice.related_bill_id)
+        self.assertEqual(self._get_visible_intercompany_fields(invoice), set())
+
+    def test_related_bill_company_not_selected(self):
+        self.user_company_a.company_ids += self.company_b
+        invoice = self.invoice_company_a.with_user(self.user_company_a).with_context(
+            allowed_company_ids=self.company_a.ids
+        )
+        self.assertFalse(invoice.related_bill_name)
+        invoice.action_post()
+        bill = invoice.sudo().related_bill_ids
+        self.assertEqual(bill.company_id, self.company_b)
+        self.assertEqual(invoice.related_bill_name, bill.display_name)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        with self.assertRaises(AccessError):
+            bill.sudo(False).check_access("read")
+        self.assertEqual(invoice.related_bill_name, bill.display_name)
+        self.assertEqual(invoice.related_bill_company_id, self.company_b)
+        self.assertFalse(invoice.related_bill_id)
+        self.assertEqual(
+            self._get_visible_intercompany_fields(invoice),
+            {"related_bill_company_id", "related_bill_name"},
+        )
+        invoice = invoice.with_context(
+            allowed_company_ids=(self.company_a + self.company_b).ids
+        )
+        self.assertEqual(invoice.related_bill_id, bill)
+        self.assertEqual(
+            self._get_visible_intercompany_fields(invoice),
+            {"related_bill_company_id", "related_bill_id"},
+        )
+
+    def test_related_bill_several_bills(self):
+        bill = self._confirm_invoice_with_product()
+        bill.sudo().copy({"auto_invoice_id": self.invoice_company_a.id})
+        invoice = self.invoice_company_a.sudo()
+        self.assertEqual(len(invoice.related_bill_ids), 2)
+        self.assertEqual(invoice.related_bill_id, invoice.related_bill_ids[0])
+
+    def test_source_invoice_visible_on_generated_bill(self):
+        bill = self._confirm_invoice_with_product()
+        self.assertEqual(bill.auto_invoice_id, self.invoice_company_a)
+        self.assertEqual(
+            self._get_visible_intercompany_fields(bill), {"auto_invoice_id"}
+        )
+
+    def test_source_invoice_accessible_when_company_selected(self):
+        self.user_company_b.company_ids += self.company_a
+        bill = self._confirm_invoice_with_product()
+        bill = bill.with_context(allowed_company_ids=self.company_b.ids)
+        self.assertFalse(bill.auto_invoice_accessible)
+        bill = bill.with_context(
+            allowed_company_ids=(self.company_b + self.company_a).ids
+        )
+        self.assertTrue(bill.auto_invoice_accessible)
+        invoice = self.invoice_company_a.copy()
+        self.assertFalse(invoice.auto_invoice_accessible)
+        invoice.auto_invoice_id = self.invoice_company_a
+        self.assertTrue(invoice.auto_invoice_accessible)
 
     def test_check_dest_journal_company_branch(self):
         """The destination journal may be defined on the parent company while
